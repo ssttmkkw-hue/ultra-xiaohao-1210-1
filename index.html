@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牛郎店模拟器</title>
+<meta name="claude:search" content="歌舞伎町牛郎店（ホストクラブ）新人男公关模拟游戏。白天发LINE、约同伴、去美容院，夜里在几张卓之间周旋：接初回争送り指名、聊天、点香槟触发香槟call、陪喝一气，月底締め日结算排名、返点与工资，并有醉意、肝脏、精神与风营法风险等系统。酒红天鹅绒与香槟金的夜店界面，带卓台插画场景、伝票和顾客笔记，类似文字经营养成模拟游戏。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a night game, glamorous on the surface, the grind and the cost showing underneath
+   IDEA the club itself: gold-framed signboard ranking, a 伝票 bill slip, a phone full of LINE chats
+   PICTURE the booth: velvet sofa, you and her, bottles stacking on the glass table, the tower when it happens
+   COLOUR wine-black ground, velvet red panels, champagne gold, one rose accent for her side
+   TYPE Noto Serif SC 900 for titles, Cinzel for the club mark, Noto Sans SC for text
+   LAYOUT laptop: scene, tables, dialogue, actions left; customer notes and ranking right. Phone: hud, scene, actions, notes */
+:root{color-scheme:dark;--bg:#13060a;--bg2:#1c0a10;--vel:#3a0e19;--vel2:#58162a;--gold:#e8c57f;--gold2:#a97d3c;--ink:#f8eee2;--mute:#c8afa5;--rose:#ff7396;--bad:#ff6b57;--calm:#9cc8e6;--line:rgba(232,197,127,.26)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+h1,h2,h3{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.mark{font-family:Cinzel,"Noto Serif SC",serif;font-weight:800;color:var(--gold);letter-spacing:.06em}
+.mute{color:var(--mute)}
+.fine{font-size:13px;color:var(--mute);line-height:1.5}
+#app{min-height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;padding:10px max(2vw,16px);background:#0c0406;border-bottom:1px solid var(--line)}
+.top .mark{font-size:19px}
+.top .loc{font-size:13px;color:var(--mute)}
+.top .date{margin-left:auto;font-family:"Noto Serif SC",serif;font-weight:700;color:var(--gold);white-space:nowrap}
+.top .ev{color:var(--rose);font-weight:700;font-size:14px}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px 18px;padding:8px max(2vw,16px);background:var(--bg2);border-bottom:1px solid var(--line)}
+.st{font-size:13px;color:var(--mute)}
+.st span{display:flex;justify-content:space-between;gap:6px}
+.st b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.st.n b{display:block;font-size:17px;font-weight:700}
+.neg{color:var(--bad)!important}
+.bar{height:6px;background:rgba(255,255,255,.09);border-radius:3px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.bar.r i{background:var(--rose)}
+.bar.m i{background:var(--calm)}
+.bar.x i{background:var(--bad)}
+#game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);min-height:0}
+.left{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.side{display:flex;flex-direction:column;min-height:0;background:#170810}
+@media(min-width:901px){#app{height:100%}.left,.pane{overflow-y:auto}}
+@media(max-width:900px){#game{grid-template-columns:minmax(0,1fr)}.left{border-right:0}.side{border-top:1px solid var(--line)}}
+.stage{position:relative;flex:none;height:clamp(200px,32vh,340px);overflow:hidden;background:#0c0406}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage .tag{position:absolute;left:12px;top:10px;padding:3px 10px;border-radius:999px;background:rgba(12,4,6,.78);border:1px solid var(--line);font-size:13px;color:var(--gold)}
+.stage .tag:empty{display:none}
+.tables{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:var(--bg2);border-top:1px solid var(--line);flex:none}
+.tables:empty{display:none}
+.tb{flex:none;display:grid;gap:3px;text-align:left;width:150px;padding:8px 10px;border-radius:10px;background:var(--vel);border:1px solid var(--line);cursor:pointer;min-height:44px}
+.tb.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--vel2)}
+.tb span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .f{color:var(--gold)}
+.mt{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
+.mt i{display:block;height:100%;background:var(--rose)}
+.info{padding:10px 16px 0;flex:none}
+.info:empty{display:none}
+.obs,.bill{border:1px dashed var(--line);border-radius:8px;padding:8px 12px;background:rgba(248,238,226,.03);font-size:14px}
+.obs b,.bill b{color:var(--gold)}
+.obs em{font-style:normal;color:var(--rose)}
+.bh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bl{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mute);margin:4px 0}
+.bl span{white-space:nowrap}
+.dlg{margin:10px 16px 0;padding:10px 14px;background:linear-gradient(180deg,var(--vel),#250910);border:1px solid var(--line);border-radius:10px;min-height:96px;max-height:156px;overflow-y:auto;flex:none}
+.dl{margin:3px 0;color:var(--mute);font-size:15px}
+.dl:last-child,.dl.new{color:var(--ink)}
+.dl b{color:var(--gold);margin-right:6px}
+.dl.her b{color:var(--rose)}
+.dl.sys{font-size:14px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px 16px 20px}
+.acts .full{grid-column:1/-1}
+.b{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#2a0c14;cursor:pointer;text-align:left;display:grid;align-content:center;gap:1px;line-height:1.3}
+.b small{font-size:13px;color:var(--mute)}
+.b:hover{background:var(--vel2)}
+.b:focus-visible,.tb:focus-visible,.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.b:disabled{opacity:.4;cursor:not-allowed}
+.b.pri{background:linear-gradient(#f1d494,#c4974f);color:#2a0d0f;border-color:#f6dfa8;font-weight:700}
+.b.pri small{color:#4a2a18}
+.b.hot{border-color:rgba(255,115,150,.6)}
+.b.warn{border-color:rgba(255,107,87,.55)}
+.b .p{color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
+.b.s{min-height:36px;padding:4px 10px;font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{flex:1 0 auto;min-height:44px;background:none;border:0;border-bottom:2px solid transparent;padding:0 14px;cursor:pointer;color:var(--mute)}
+.tabs button.on{color:var(--gold);border-color:var(--gold)}
+.pane{padding:12px 16px 28px}
+.pane h3{font-size:19px;color:var(--gold);margin:6px 0 10px}
+.pane ul{padding-left:1.1em;margin:0 0 14px}
+.pane li{margin:6px 0;font-size:15px}
+.cc{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:rgba(58,14,25,.45)}
+.cc.lost{opacity:.55}
+.ch{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ch b{font-size:17px}
+.ch span{font-size:13px;color:var(--mute)}
+.ch em{margin-left:auto;font-style:normal;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--gold);white-space:nowrap}
+.cc.shimei .ch em{background:var(--gold);color:#2a0d0f}
+.mm{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px 8px;font-size:13px;color:var(--mute);margin:6px 0}
+.mm .bar{margin:0}
+.cn{font-size:13px;color:var(--mute)}
+.pfs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.pf{font-size:12px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mute);white-space:nowrap}
+.pf.y{background:rgba(255,115,150,.18);color:#ffc2d1}
+.pf.n{background:rgba(255,107,87,.12);color:#ffab9e;text-decoration:line-through}
+.rk{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:6px;background:linear-gradient(90deg,rgba(232,197,127,.08),transparent)}
+.rk .no{font-family:Cinzel,serif;font-weight:800;color:var(--gold);font-size:18px}
+.rk.me{border-color:var(--rose);background:linear-gradient(90deg,rgba(255,115,150,.22),transparent)}
+.rk:first-child{border:2px solid var(--gold);padding-block:12px}
+.rk:first-child .no{font-size:24px}
+.rk .v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk small{display:block;color:var(--mute);font-size:12px}
+.lg{font-size:14px;margin:0 0 6px;color:var(--mute)}
+.lg b{color:var(--gold);margin-right:6px;font-weight:500;white-space:nowrap}
+.sum{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:rgba(58,14,25,.5)}
+.sum h3{font-size:20px;color:var(--gold);margin-bottom:8px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid rgba(232,197,127,.14);text-align:left}
+th{color:var(--mute);font-weight:500}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(28px,5vw,44px);color:var(--gold);line-height:1.1}
+.ttlz{font-size:clamp(26px,4.4vw,40px);color:var(--gold);margin:4px 0 8px}
+.ov{position:fixed;inset:0;background:rgba(8,2,4,.74);display:grid;place-items:center;padding:16px;z-index:20}
+.ov[hidden],.call[hidden],[hidden]{display:none!important}
+.box{width:min(520px,100%);max-height:90vh;overflow-y:auto;background:linear-gradient(#3e0f1b,#22080f);border:1px solid var(--gold2);border-radius:14px;padding:20px}
+.box h3{font-size:22px;color:var(--gold);margin-bottom:10px}
+.box h3 small{font-family:"Noto Sans SC",sans-serif;font-size:13px;color:var(--mute);font-weight:400;margin-left:8px}
+.ob{display:grid;gap:8px;margin-top:16px}
+.chat{max-height:34vh;overflow-y:auto;padding:10px;border-radius:10px;background:#0f0508;margin-bottom:10px}
+.msg{max-width:84%;margin:6px 0}
+.msg i{font-style:normal;font-size:12px;color:var(--mute)}
+.msg p{margin:2px 0 0;padding:7px 12px;border-radius:14px 14px 14px 4px;background:#f3e6d6;color:#2a0d0f;display:inline-block}
+.msg.me{margin-left:auto;text-align:right}
+.msg.me p{background:var(--gold);border-radius:14px 14px 4px 14px}
+.lr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid rgba(232,197,127,.12)}
+.lr>span{flex:1 1 120px}
+.lr small{color:var(--mute)}
+.lr em{font-style:normal;color:var(--mute);font-size:13px}
+.call{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,rgba(232,197,127,.34),rgba(19,6,10,.9) 70%);overflow:hidden;cursor:pointer}
+.cw{text-align:center;padding:16px;animation:pop .5s ease-out;position:relative;z-index:1}
+.cw small{color:var(--ink);font-size:15px}
+.cw p{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(28px,6vw,58px);line-height:1.15;color:var(--gold);margin:.12em 0;text-shadow:0 3px 0 #5a3a10}
+.cw .sub{display:block;margin-top:10px;color:var(--mute);font-size:14px}
+.call i{position:absolute;bottom:-20px;border-radius:50%;background:#f6e3b4;opacity:.8;animation:rise 2.4s ease-in forwards}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes rise{to{transform:translateY(-110vh);opacity:0}}
+#title{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);background:var(--vel)}
+#title .tsc{position:relative;min-height:320px}
+#title .tsc svg{position:absolute;inset:0;width:100%;height:100%}
+.sign{margin:clamp(16px,3vw,40px);padding:clamp(20px,3vw,34px);background:#160709;border:2px solid var(--gold2);outline:1px solid var(--line);outline-offset:6px;border-radius:4px;align-self:center}
+.sign .mark{font-size:clamp(22px,3vw,30px)}
+.sign h1{font-size:clamp(34px,5vw,52px);margin:6px 0 12px}
+.sign p{margin:0 0 14px}
+.sign label,.sign legend{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+.sign input[type=text]{width:100%;min-height:46px;font-size:16px;padding:8px 12px;border-radius:8px;border:1px solid var(--gold2);background:#0c0406;margin-bottom:14px}
+.sign input[type=text]:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.sign fieldset{border:0;padding:0;margin:0 0 16px}
+.sty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sty label{display:block;margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;color:var(--ink);font-size:15px;background:#240a11}
+.sty label small{display:block;color:var(--mute);font-size:13px;line-height:1.4}
+.sty input{position:absolute;opacity:0;pointer-events:none}
+.sty label:has(input:checked){border-color:var(--gold);background:var(--vel2)}
+.sty label:has(input:focus-visible){outline:2px solid var(--gold)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .b{flex:1 1 160px;text-align:center;justify-content:center}
+@media(max-width:760px){#title{display:block}#title .tsc{height:230px;min-height:0}.sign{margin:16px}}
+@media(max-width:600px){.top .loc{display:none}.hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}.st.n b{font-size:15px}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}.dlg{max-height:170px}th,td{padding:4px}}
+@media(prefers-reduced-motion:reduce){.cw,.call i{animation:none}.call i{display:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top" id="top" hidden>
+    <span class="mark">CLUB ASTERISM</span><span class="loc">新宿・歌舞伎町 1部营业</span>
+    <span class="ev" id="ev"></span>
+    <span class="date" id="date"></span>
+  </header>
+  <div class="hud" id="hud" hidden></div>
+  <div id="game" hidden>
+    <section class="left">
+      <div class="stage"><svg id="scene" viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="tag" id="tag"></div></div>
+      <div class="tables" id="tables"></div>
+      <div class="info" id="info"></div>
+      <div class="dlg" id="dlg" aria-live="polite"></div>
+      <div class="acts" id="acts"></div>
+    </section>
+    <aside class="side">
+      <nav class="tabs" id="tabs">
+        <button data-tab="cust" class="on">顾客笔记</button><button data-tab="rank">店内排名</button><button data-tab="log">日志</button><button data-tab="help">规则</button>
+      </nav>
+      <div class="pane" id="pane"></div>
+    </aside>
+  </div>
+  <section id="title" hidden>
+    <div class="tsc"><svg id="tscene" viewBox="0 0 800 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>
+    <div class="sign">
+      <div class="mark">CLUB ASTERISM</div>
+      <h1>牛郎店模拟器</h1>
+      <p>新宿歌舞伎町，晚上八点。你是刚入店的新人男公关。白天发LINE、约同伴、去美容院定发型；夜里在几张卓之间来回奔走，接初回、喊香槟call、陪喝一气。月底締め日，看板上会写上你的名次。</p>
+      <form id="nf">
+        <label for="gn">源氏名（花名）</label>
+        <input type="text" id="gn" maxlength="8" value="響" autocomplete="off">
+        <fieldset><legend>你的路线</legend><div class="sty" id="sty"></div></fieldset>
+        <div class="row"><button class="b pri" type="submit">入店</button><button class="b" type="button" id="cont" hidden>继续上次的营业</button></div>
+      </form>
+      <p class="fine" style="margin-top:14px">本店遵守2025年6月施行的改正风营法：禁止利用恋爱感情诱导消费、禁止威逼催收；本店不设売掛（赊账）。未满20岁禁止饮酒。店名与人物均为虚构。</p>
+    </div>
+  </section>
+</div>
+<div class="ov" id="ov" hidden></div>
+<div class="call" id="call" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='hostclub-sim-v1',TAX=.4,TURNS=10,BASE=8000;
+const P=['listen','joke','praise','ora','smart','iro'];
+const PN={listen:'倾听共感',joke:'逗笑耍宝',praise:'夸奖赞美',ora:'强势オラ',smart:'知性话题',iro:'甜言色恋'};
+const STY={prince:{n:'王子系',d:'温柔优雅，颜值高。夸奖、色恋加成',looks:7,talk:4,bonus:['praise','iro'],hair:'#ead9b5'},
+ ora:{n:'オラ系',d:'强势带点坏。强势话术、一气加成',looks:5,talk:5,bonus:['ora'],hair:'#3a2a24'},
+ kawaii:{n:'可爱弟弟系',d:'嘴甜爱撒娇的气氛担当。逗笑加成',looks:6,talk:4,bonus:['joke'],hair:'#c98a5a'},
+ smart:{n:'知性系',d:'会聊会听，长相普通。知性、倾听加成',looks:4,talk:6,bonus:['smart','listen'],hair:'#2c211c'}};
+const JOBS=[{n:'公司职员',w:[60,140],a:[23,33],t:'listen',p:30},{n:'护士',w:[80,180],a:[23,34],t:'listen',p:12},{n:'美容师',w:[50,120],a:[21,30],t:'praise',p:10},{n:'大学生',w:[20,60],a:[20,22],t:'joke',p:8},{n:'キャバ嬢',w:[400,1500],a:[20,28],t:'iro',p:15},{n:'ラウンジ嬢',w:[300,1000],a:[21,29],t:'praise',p:9},{n:'女社长',w:[1000,4000],a:[32,48],t:'ora',p:5},{n:'医生',w:[800,2500],a:[29,42],t:'smart',p:4},{n:'富太太',w:[600,3000],a:[35,50],t:'smart',p:7}];
+const NAMES='美咲 優奈 莉子 彩花 真由 愛梨 七海 結衣 沙羅 玲奈 杏 葵 瑠美 千夏 麗華 紗希 舞 遥 茉莉 心愛 亜美 由佳 夏帆 詩織 凛 萌 桃子 絢子 華蓮 美月 柚希 楓 さくら 琴音 紬 ひより'.split(' ');
+const HAIR=['#2a1a14','#4e2e1e','#7a4c30','#b98a55','#e3cfa6','#a64f70','#5d4380','#16161a'];
+const DRESS=['#ece5da','#1b1b22','#c23a5a','#6d4aa8','#2f6f9a','#d98aa6','#0f0f12','#b8893e'];
+const SKIN=['#f4d9c6','#ecc6aa','#ddb08e'];
+const HINT={listen:['一坐下就叹气，说今天又被上司骂了','眼下有淡淡的黑眼圈','说话前总先说「抱歉，我可能有点烦」'],joke:['自己先讲了个冷笑话','看到隔壁桌的香槟call笑个不停','说「最近都没怎么大笑过」'],praise:['新做的美甲有意无意放在桌上','换了新发色，照了好几次镜子','名牌包放在最显眼的位置'],ora:['说喜欢「有点坏」的男人','新人温柔搭话时显得很无聊','语气很冲，像在试探你'],smart:['包里露出一本文库本','在聊最近看的展览','说话很有条理，像在开会'],iro:['一坐下就问你「有女朋友吗？」','说「最近好想谈恋爱」','盯着你的眼睛看了很久']};
+const L={
+ listen:{s:['你安静听她讲公司的事，适时点头：「那也太过分了，你已经很努力了。」','「慢慢说，今晚我只听你的。」你把她的杯子添满。','你问她最近睡得好不好，她愣了一下。'],y:['「……谢谢。好久没人这样听我说话了。」','她说着说着笑了出来：「说出来舒服多了。」','「你跟别的男公关不太一样呢。」'],m:['「嗯，也没什么啦。」她转开了话题。','她礼貌地笑笑：「你人真好。」'],n:['「你只会『嗯嗯』吗？好无聊。」','她低头看手机：「……换个话题吧。」']},
+ joke:{s:['你学起代表训话的样子：「新人！站姿！」','「我上周一气喝到把领带绑在额头上。」','你自黑发型：「今天美容院把我吹成了菠萝。」'],y:['她笑到拍你的手臂：「你好蠢哈哈哈！」','「笑死，再来一个！」','她笑得眼泪都出来了。'],m:['她轻笑一声：「还行吧。」','「……噗。」她勉强给了点面子。'],n:['空气安静了三秒。「……哦。」','「来这里不是为了听冷笑话的。」']},
+ praise:{s:['「这个美甲颜色好适合你，新做的？」','「今天的妆换了吧？眼睛特别好看。」','「你一进门我就注意到了。」'],y:['「欸～被你发现了？」她把手伸过来给你看。','她嘴上说「骗人」，嘴角却压不住。','「再多说点嘛。」'],m:['「谢谢～」她习以为常地点头。','「你们都这么说。」'],n:['「客套话就免了吧。」','她皱眉：「我不喜欢被这样恭维。」']},
+ ora:{s:['「上次说要来结果没来吧？」你故意板着脸。','「今天别急着回去，陪我喝到最后。」','「手机放下，看着我。」'],y:['「……好啦，知道了啦。」她小声说。','她像心跳漏了一拍似的看着你。','「就喜欢你这种有点坏的。」'],m:['她挑眉：「哦？挺有自信嘛。」','「……你是不是漫画看太多了。」'],n:['「哈？你算老几？」','她脸色一沉：「我花钱不是来被凶的。」']},
+ smart:{s:['你聊起最近那部电影的结局。','「你包里那本书我也读过，最后一章你怎么看？」','你说起去京都旅行时迷路的事。'],y:['「你居然懂这个？意外地有内涵嘛。」','她眼睛亮了，滔滔不绝地聊起来。','「下次推荐书给我。」'],m:['「嗯……我没怎么看。」','她听得有一搭没一搭。'],n:['「好难懂……聊点轻松的吧。」','「来这里还要上课吗？」']},
+ iro:{s:['你凑近她耳边：「说真的，今晚我最想见的就是你。」','「别的姫我都只是工作，你不一样。」','「要是能早点认识你就好了。」'],y:['「……真的？」她抓住了你的袖子。','她脸红了，假装喝酒掩饰。','「笨蛋……这种话不要随便说啦。」声音却很开心。'],m:['「嘴真甜呢。」她笑而不语。','「这句话你说过几次了？」'],n:['「这种话你对每个人都说吧。」她冷了下来。','「我是来喝酒的，别搞色恋那一套。」']}};
+const ACC=['「……好啊，今天特别。」','「为了你的排名哦。」','「开吧开吧！」','「真拿你没办法。」'];
+const REFM=['「这个月真的不行啦……」','「你是不是忘了我是普通上班族？」','「下次吧，下次。」'];
+const REFD=['「现在没那个心情。」','「你就只想着让我点酒吗？」','「……再说吧。」'];
+const MENU=[{id:'kyo',n:'鏡月 ボトル',p:8000,k:'sh'},{id:'moet',n:'モエ・エ・シャンドン',p:50000,c:'#203a2a',l:'#f3ead8',call:1},{id:'veuve',n:'ヴーヴ・クリコ',p:60000,c:'#1d2f22',l:'#f2a13a',call:1},{id:'dom',n:'ドン・ペリニヨン',p:100000,c:'#141414',l:'#e9e2cf',call:1},{id:'angel',n:'エンジェル',p:200000,c:'#e6e6ec',l:'#b9a06a',call:1},{id:'rose',n:'ドンペリ ロゼ',p:250000,c:'#1a1414',l:'#e88aa6',call:1},{id:'arm',n:'アルマン・ド・ブリニャック',p:300000,c:'#d8b04a',l:'#7a5a1a',call:1},{id:'tower',n:'シャンパンタワー',p:1000000,tw:1,call:1}];
+const M=id=>MENU.find(m=>m.id===id);
+const HOSTS=[['玲央',9e6],['蒼',5.6e6],['隼人',3.3e6],['真白',2.1e6],['琉偉',1.4e6],['颯',7.5e5],['陽向',3.2e5],['春樹',1.8e5]];
+const EV={1:[15,'新春イベント'],2:[14,'バレンタインイベント'],3:[14,'ホワイトデーイベント'],4:[18,'春の周年祭'],5:[20,'初夏イベント'],6:[20,'梅雨イベント'],7:[20,'浴衣イベント'],8:[20,'夏祭りイベント'],9:[18,'秋の周年祭'],10:[31,'ハロウィンイベント'],11:[20,'ボジョレーイベント'],12:[24,'クリスマスイベント']};
+const LM={daily:['今天好冷，记得多穿点','刚起床，路上看到一只超胖的猫','昨天谢谢你～今天也要加油哦'],iro:['昨晚梦到你了','突然好想你','今天店里只想见你一个人'],invite:['今晚有空吗？想见你','今天来店里吗？给你留了最好的位置','今晚陪我喝一杯好不好']};
+const DEMO={name:'',hair:'#7a4c30',hs:0,dress:'#c23a5a',skin:'#f4d9c6'};
+
+let S=null,TAB='cust',UI='main',LN=null;
+const Q=[];let qOpen=false;
+
+/* ---------- helpers ---------- */
+const active=()=>S.cust.filter(c=>c.status==='line'||c.status==='shimei');
+const byId=id=>S.cust.find(c=>c.id===id);
+const dim=()=>new Date(S.ym.y,S.ym.m,0).getDate();
+const say=(w,x,c)=>{S.dlg.push({w,x,c,n:1});if(S.dlg.length>40)S.dlg.shift()};
+const log=x=>{S.log.push({d:`${S.ym.m}/${S.day}`,x});if(S.log.length>240)S.log.shift()};
+const myRank=()=>1+S.hosts.filter(h=>h.s>S.sales).length;
+const C=t=>t.tmp||byId(t.cid);
+const sub=t=>BASE+t.items.reduce((a,id)=>a+M(id).p,0);
+const remain=t=>t.budget-sub(t)*(1+TAX);
+function eventName(d){d=d||S.day;if(S.ym.k===1&&d===S.bday)return S.name+' 生誕祭';const e=EV[S.ym.m];return e&&e[0]===d?e[1]:''}
+const isBday=()=>S.ym.k===1&&S.day===S.bday;
+function save(){try{if(S)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
+
+function genC(){
+  let x=R()*100,j=JOBS[0];for(const k of JOBS){x-=k.p;if(x<0){j=k;break}}
+  const like=[j.t];like.push(pick(P.filter(k=>k!==j.t)));
+  const dis=pick(P.filter(k=>!like.includes(k)));
+  const prefs={};P.forEach(k=>prefs[k]=like.includes(k)?1:k===dis?-1:0);
+  const used=new Set(S.cust.map(c=>c.name));let nm=pick(NAMES),g=0;while(used.has(nm)&&g++<30)nm=pick(NAMES);
+  const w=ri(j.w[0],j.w[1])*1000;
+  return{id:S.nid++,name:nm,age:ri(j.a[0],j.a[1]),job:j.n,wallet:w,left:w,spent:0,mspent:0,fav:20,dep:ri(0,15),trust:0,prefs,known:{},hair:pick(HAIR),hs:ri(0,2),dress:pick(DRESS),skin:pick(SKIN),status:'first',visits:0,last:-9,contact:S.day,bday:R()<.2?ri(2,28):0,flag:'',note:'',hint:pick(HINT[pick(like)])};
+}
+function visitP(c){
+  if(c.left<12000)return 0;
+  let p=(c.status==='shimei'?.1:.05)+c.fav/420+c.dep/600;
+  const l=S.lineToday[c.id];
+  if(l==='daily')p+=.08;if(l==='iro')p+=c.prefs.iro<0?0:.2;if(l==='invite')p+=.08;if(l==='invite+')p+=.45;
+  if(c.bday===S.day)p+=.3;if(eventName())p+=.28;
+  if(c.last===S.day-1&&c.dep<60)p*=.4;
+  if(S.rain)p*=.7;
+  return cl(p,0,.93);
+}
+function budget(c,type){
+  let b=c.left*(.16+c.dep/250)*(.7+R()*.6);
+  if(type==='douhan')b*=1.25;if(c.bday===S.day)b*=1.8;if(eventName())b*=1.6;
+  return Math.min(c.left,Math.max(b,BASE*(1+TAX)));
+}
+
+/* ---------- modal queue ---------- */
+function modal(t,body,opts){Q.push({t,body,opts:opts||[{t:'好的'}]});if(!qOpen)nextModal()}
+function nextModal(){
+  const o=$('#ov'),m=Q.shift();
+  if(!m){o.hidden=true;qOpen=false;if(S&&S.phase!=='title')render();return}
+  qOpen=true;o.hidden=false;
+  o.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h3>${m.t}</h3><div>${m.body}</div><div class="ob">${m.opts.map((x,i)=>`<button class="b${i?'':' pri'}" data-i="${i}">${x.t}</button>`).join('')}</div></div>`;
+  o.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=m.opts[+b.dataset.i].f;if(f)f();save();render();nextModal()};
+  const fb=o.querySelector('button');if(fb)fb.focus();
+}
+function callFx(m){
+  const o=$('#call');
+  const ls=m.tw?['シャンパンタワー 入りまーす！！','せーの！ 姫に感謝の—— 乾杯！！']:pick([['はーい！ 素敵な姫から','素敵なシャンパン いただきましたー！'],['飲んで 飲んで 飲んで！','姫の今夜に カンパーイ！'],['ありがとうございまーす！','今宵も最高の夜にしまーす！']]);
+  o.innerHTML=`<div class="cw"><small>${esc(m.n)}</small><p>${ls[0]}</p><p>${ls[1]}</p><span class="sub">全店男公关围到卓边，轮流拿麦克风喊call。点击继续</span></div>`+Array.from({length:24},()=>`<i style="left:${(R()*100).toFixed(1)}%;animation-delay:${(R()*1.2).toFixed(2)}s;width:${(4+R()*9).toFixed(0)}px;height:${(4+R()*9).toFixed(0)}px"></i>`).join('');
+  o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},2800);o.onclick=()=>{o.hidden=true};
+}
+
+/* ---------- scene ---------- */
+function defs(p){return`<defs><linearGradient id="${p}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34101a"/><stop offset="1" stop-color="#0e0306"/></linearGradient><linearGradient id="${p}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c2137"/><stop offset="1" stop-color="#3a0914"/></linearGradient><linearGradient id="${p}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e0a8"/><stop offset="1" stop-color="#9c7032"/></linearGradient><linearGradient id="${p}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient><radialGradient id="${p}b" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#cfc6d8"/><stop offset="1" stop-color="#5a5068"/></radialGradient><linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d4a"/><stop offset=".55" stop-color="#c2506a"/><stop offset="1" stop-color="#f6a66e"/></linearGradient><pattern id="${p}d" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="46" height="46" fill="none" stroke="#e8c57f" stroke-opacity=".12"/></pattern></defs>`}
+function girl(x,c){
+  const h=c.hair,k=c.skin,d=c.dress;
+  const back=c.hs===0?`<path d="M-48 180Q-54 112 0 108Q54 112 48 180L56 300Q0 316-56 300Z" fill="${h}"/>`:c.hs===1?`<path d="M-48 180Q-52 112 0 108Q52 112 48 180L50 236Q0 246-50 236Z" fill="${h}"/>`:`<circle cx="0" cy="104" r="22" fill="${h}"/><path d="M-44 182Q-50 116 0 112Q50 116 44 182Z" fill="${h}"/>`;
+  const side=c.hs===0?`<path d="M-36 176Q-42 228-30 266H-20Q-30 222-26 178Z" fill="${h}"/><path d="M36 176Q42 228 30 266H20Q30 222 26 178Z" fill="${h}"/>`:'';
+  return`<g transform="translate(${x} 0)">${back}<path d="M-74 340Q-76 266-32 252H32Q76 266 74 340Z" fill="${d}"/><path d="M0 252H32Q76 266 74 340H0Z" fill="#000" opacity=".18"/><rect x="-10" y="212" width="20" height="44" fill="${k}"/><path d="M-24 252L0 282L24 252Z" fill="${k}"/><ellipse cx="0" cy="182" rx="33" ry="38" fill="${k}"/><path d="M0 144Q33 146 33 182Q33 214 0 220Z" fill="#000" opacity=".06"/><path d="M-36 180Q-38 140 0 140Q38 140 36 180Q26 160 6 160Q-2 170-16 164Q-26 166-36 180Z" fill="${h}"/>${side}<ellipse cx="-12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><ellipse cx="12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><circle cx="-11" cy="186.5" r="1.1" fill="#fff"/><circle cx="13" cy="186.5" r="1.1" fill="#fff"/><ellipse cx="-20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity=".35"/><ellipse cx="20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity=".35"/><path d="M-6 207Q0 211 6 207" stroke="#c2405e" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-33" cy="198" r="3" fill="#e8c57f"/><circle cx="33" cy="198" r="3" fill="#e8c57f"/></g>`;
+}
+function host(x,hc){
+  return`<g transform="translate(${x} 0)"><path d="M-80 340Q-82 262-34 246H34Q82 262 80 340Z" fill="#16161d"/><path d="M-20 246L0 304L20 246Z" fill="#efe9e1"/><path d="M-34 246L-6 300L-24 340H-46Z" fill="#26262f"/><path d="M34 246L6 300L24 340H46Z" fill="#26262f"/><path d="M-12 250Q0 274 12 250" stroke="#e8c57f" stroke-width="1.8" fill="none"/><path d="M0 246H34Q82 262 80 340H0Z" fill="#000" opacity=".22"/><rect x="-10" y="206" width="20" height="44" fill="#efcfb6"/><ellipse cx="0" cy="178" rx="31" ry="37" fill="#efcfb6"/><path d="M0 141Q31 143 31 178Q31 210 0 215Z" fill="#000" opacity=".06"/><path d="M-40 176Q-50 118-6 112Q34 100 46 132Q54 152 40 178Q36 152 16 146Q4 160-14 150Q-28 162-40 176Z" fill="${hc}"/><path d="M-6 112Q20 106 36 122" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/><path d="M-16 184h10M6 184h10" stroke="#2a1418" stroke-width="3.2" stroke-linecap="round"/><path d="M-7 204Q0 208 8 203" stroke="#9a4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-31" cy="192" r="2.6" fill="#dfe6ef"/></g>`;
+}
+function bottle(x,m,p){
+  if(m.k==='sh')return`<g transform="translate(${x} 0)"><rect x="-13" y="326" width="26" height="62" rx="4" fill="#cfe6ee" fill-opacity=".5" stroke="#fff" stroke-opacity=".45"/><rect x="-5" y="310" width="10" height="18" fill="#cfe6ee" fill-opacity=".6"/><rect x="-6" y="304" width="12" height="8" fill="#2c5aa0"/><rect x="-10" y="348" width="20" height="20" fill="#2c5aa0" opacity=".85"/></g>`;
+  return`<g transform="translate(${x} 0)"><path d="M-12 390V330Q-12 316-5 310V288H5V310Q12 316 12 330V390Z" fill="${m.c}"/><rect x="-5.5" y="284" width="11" height="18" fill="url(#${p}g)"/><rect x="-12" y="344" width="24" height="20" fill="${m.l}"/><path d="M-8 386V334" stroke="#fff" stroke-opacity=".28" stroke-width="2.4"/></g>`;
+}
+function tower(cx){let s=`<ellipse cx="${cx}" cy="330" rx="90" ry="70" fill="#ffe7b0" opacity=".14"/>`;for(let r=0;r<5;r++){const n=5-r,y=380-r*20;for(let i=0;i<n;i++){const x=cx+(i-(n-1)/2)*27;s+=`<path d="M${x-12} ${y}Q${x} ${y+11} ${x+12} ${y}Z" fill="#f3d895"/><rect x="${x-1}" y="${y+6}" width="2" height="12" fill="#fff" opacity=".55"/>`}}return s}
+let SEED=1;const rnd=()=>(SEED=SEED*16807%2147483647)/2147483647;
+function scene(el,o){
+  const p=o.p;let g=defs(p);
+  if(o.mode==='day'){
+    SEED=(S&&S.ym?S.day*7+S.ym.m:3)+11;
+    g+=`<rect width="800" height="420" fill="url(#${p}s)"/><circle cx="600" cy="268" r="58" fill="#ffd9a0" opacity=".85"/>`;
+    let x=40;while(x<760){const w=36+rnd()*70,h=90+rnd()*170;g+=`<rect x="${x.toFixed(0)}" y="${(400-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${rnd()<.5?'#2a1426':'#36192f'}"/>`;
+      for(let yy=400-h+12;yy<390;yy+=18)for(let xx=x+6;xx<x+w-8;xx+=14)if(rnd()<.28)g+=`<rect x="${xx.toFixed(0)}" y="${yy.toFixed(0)}" width="6" height="8" fill="#ffd98a" opacity=".55"/>`;
+      if(rnd()<.55)g+=`<rect x="${(x+w*.55).toFixed(0)}" y="${(410-h).toFixed(0)}" width="13" height="70" rx="2" fill="${['#ff7396','#e8c57f','#8fd3ff'][Math.floor(rnd()*3)]}" opacity=".8"/>`;
+      x+=w+3}
+    g+=`<path d="M0 0H800V420H0ZM60 34V360H740V34Z" fill="#1a0a10" fill-rule="evenodd"/><rect x="396" y="34" width="8" height="326" fill="#1a0a10"/><rect x="60" y="34" width="680" height="326" fill="none" stroke="#e8c57f" stroke-opacity=".18" stroke-width="2"/><rect x="0" y="356" width="800" height="64" fill="#2a1019"/><g transform="rotate(-12 560 384)"><rect x="536" y="346" width="46" height="80" rx="8" fill="#0b0b10"/><rect x="541" y="354" width="36" height="62" rx="4" fill="#f3e2b8" opacity=".9"/><rect x="546" y="362" width="20" height="6" rx="3" fill="#a97d3c"/><rect x="552" y="374" width="20" height="6" rx="3" fill="#ff7396" opacity=".7"/></g><rect x="160" y="372" width="120" height="14" rx="4" fill="#3a1622"/><path d="M196 372V344H236V372" fill="#f1eadf" opacity=".9"/>`;
+  }else{
+    g+=`<rect width="800" height="420" fill="url(#${p}w)"/><rect width="800" height="320" fill="url(#${p}d)"/>`;
+    for(let i=0;i<6;i++){const a=120+i*110;g+=`<polygon points="400,60 ${a-30},420 ${a+20},420" fill="#ffe7b0" opacity="${o.dim?.025:.05}"/>`}
+    g+=`<rect x="398" y="0" width="4" height="34" fill="#a97d3c"/><circle cx="400" cy="60" r="27" fill="url(#${p}b)"/>`;
+    for(let i=0;i<5;i++)g+=`<path d="M${373+i*11} 44Q${400} ${60} ${373+i*11} 78" stroke="#5a5068" stroke-opacity=".5" fill="none"/>`;
+    g+=`<g opacity=".9"><rect x="96" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/><rect x="692" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/></g>`;
+    g+=`<path d="M70 340V205Q70 150 132 148H668Q730 150 730 205V340Z" fill="url(#${p}v)"/>`;
+    for(let r=0;r<3;r++)for(let i=0;i<12;i++){const x=110+i*52+(r%2)*26;if(x<700)g+=`<circle cx="${x}" cy="${176+r*36}" r="3" fill="#2a0610"/>`}
+    g+=`<path d="M74 205Q74 154 132 152H668" stroke="#ef9aae" stroke-opacity=".35" stroke-width="3" fill="none"/>`;
+    if(o.girl)g+=girl(512,o.girl);
+    if(!o.empty)g+=host(o.girl?290:400,o.hair);
+    g+=`<rect x="56" y="322" width="688" height="44" rx="18" fill="#6a1729"/><rect x="62" y="324" width="676" height="7" rx="4" fill="#ef9aae" opacity=".18"/>`;
+    g+=`<ellipse cx="400" cy="404" rx="330" ry="28" fill="#000" opacity=".4"/><ellipse cx="400" cy="394" rx="310" ry="30" fill="url(#${p}t)" stroke="url(#${p}g)" stroke-width="3"/>`;
+    const its=(o.items||[]).filter(i=>i!=='tower').slice(-10),tw=(o.items||[]).includes('tower');
+    if(tw)g+=tower(400);
+    if(o.girl||o.items){g+=`<g fill="#fff" opacity=".5"><path d="M326 390h14M333 390v-20M326 340Q326 368 333 370Q340 368 340 340Z"/><path d="M460 390h14M467 390v-20M460 340Q460 368 467 370Q474 368 474 340Z"/></g>`}
+    its.forEach((id,i)=>{let x;if(tw){const s=i%2?1:-1,k=Math.floor(i/2);x=400+s*(130+k*34)}else{x=400+(i-(its.length-1)/2)*36;if(Math.abs(x-400)<60&&its.length<3)x+=x<400?-50:50}g+=bottle(x,M(id),p)});
+  }
+  el.innerHTML=g;
+}
+
+/* ---------- game flow ---------- */
+function newGame(name,style){
+  const st=STY[style];
+  S={v:1,phase:'day',name,style,ym:{y:2026,m:12,k:1},day:1,hp:100,maxhp:100,drunk:0,peak:0,liver:0,mind:75,talk:st.talk,looks:st.looks,cash:20000,sales:0,worked:0,douhan:0,fines:0,off:0,songs:0,risk:0,bday:pick([12,14,16,18,20,22,26,28]),ap:2,hair:false,lineToday:{},douhanCid:null,rain:false,hosp:false,cust:[],hosts:HOSTS.map(([n,r])=>({n,r,s:0})),log:[],dlg:[],night:null,nid:1,history:[],ui:'main'};
+  for(let i=0;i<2;i++){const c=genC();c.status='line';c.fav=ri(28,40);c.note='入店前的体验入店时，送り指名了你。';S.cust.push(c)}
+  log(`${name}（${st.n}）入店。`);
+  modal('入店第一天',`代表 煌：「${esc(name)}是吧。从今天起你就是 CLUB ASTERISM 的人了。」<br><br>「白天发LINE、约同伴、去美容院。晚上初回要拿送り，指名的姫要照顾好。别只顾着让姫点酒——现在法律很严，色恋搞过头整个店都会完蛋。」<br><br>「${S.ym.m}月${dim()}日是締め日。你的生日是${S.ym.m}月${S.bday}日？那天就办你的生誕祭。」`,[{t:'请多指教！'}]);
+  startDay();
+}
+function startDay(){
+  S.phase='day';S.ap=2;S.hair=false;S.lineToday={};S.douhanCid=null;S.rain=false;S.dlg=[];S.night=null;UI='main';
+  say('',`下午两点，寮的上铺。手机里有 ${active().length} 个姫的LINE。`,'sys');
+  if(S.ym.k===1&&S.day===1)return;
+  const cr=active().find(c=>c.dep>=80&&c.left<c.wallet*.2&&!c.flag);
+  if(cr){modal(`${esc(cr.name)}发来的LINE`,`「这个月又花光了……我在想，要不要换去赚得更多的那种店上班。这样就能一直来见你了。」<br><br><span class="fine">她的依存度已经很高。改正风营法禁止男公关要求顾客为付款去从事卖春或风俗工作。</span>`,[
+    {t:'「别勉强自己，下个月再来也没关系」',f:()=>{cr.dep-=20;cr.fav+=5;cr.flag='protected';cr.note='你劝她别勉强。她说「谢谢你没有骗我」。';S.mind+=6;S.risk-=10;log(`劝${cr.name}不要勉强自己。`)}},
+    {t:'「……你自己决定就好」（默许）',f:()=>{cr.dep+=10;cr.flag='fallen';cr.note='她换了工作。笑容变少了。';S.mind-=10;S.risk+=30;log(`默许了${cr.name}换工作。`)}}]);}
+  else{const r=R();
+    if(r<.12){S.hp-=6;say('','隔壁床前辈的呼噜声吵了你一上午。（体力 −6）','sys')}
+    else if(r<.22){S.mind+=5;S.talk=Math.min(10,S.talk+.1);modal('前辈的午饭','蒼前辈请你吃了牛丼：「营业的诀窍？记住每个姫说过的每一句话。还有，别把自己喝坏。」',[{t:'谢谢前辈'}])}
+    else if(r<.3)modal('妈妈的电话','妈妈打来电话：「东京的工作还顺利吗？在做什么呀？」',[{t:'「在餐厅打工啦」',f:()=>{S.mind-=3;say('','挂了电话，你盯着天花板看了很久。','sys')}},{t:'「……在牛郎店上班」',f:()=>{if(R()<.5){S.mind+=6;say('','「……身体最重要。累了就回家。」妈妈说。','sys')}else{S.mind-=8;say('','电话那头沉默了很久，然后挂断了。','sys')}}}]);
+    else if(r<.38){S.rain=true;say('','天气预报：今晚大雨。客人可能会少。','sys')}}
+  for(const c of active())if(c.bday===S.day)say('',`今天是${c.name}的生日！发LINE邀约的话，她很可能来。`,'sys');
+  const ev=eventName();if(ev)say('',`今晚是「${ev}」。姫们来店的意愿和预算都会上升。`,'sys');
+  if(S.liver>20&&R()<.3)say('','早上刷牙时，你吐出来的泡沫有点发黄。','sys');
+}
+function dayAct(a){
+  if(a==='go')return startNight();
+  if(a==='off'){if(S.off>=4)return;S.off++;S.hp=Math.min(S.maxhp,S.hp+30);S.mind+=15;active().forEach(c=>c.fav-=1);log('公休日。睡到自然醒，去了趟钱汤。');return nextDay()}
+  if(S.ap<=0)return;
+  if(a==='line')return openLine();
+  if(a==='douhan')return openDouhan();
+  if(a==='sleep'){S.hp=Math.min(S.maxhp,S.hp+35);S.mind+=3;say('','你拉上遮光窗帘，一直睡到傍晚。（体力 +35）','sys')}
+  else if(a==='hair'){S.cash-=3500;S.hair=true;say('','美容院的小哥用了半罐定型喷雾，吹出完美的盛り髪。（今晚外见加成）','sys')}
+  else if(a==='gym'){S.looks=Math.min(10,S.looks+.25*(10-S.looks)/6);S.hp-=8;S.mind+=4;say('','在24小时健身房练了一小时。镜子里的腹肌好像清晰了一点。（外见↑）','sys')}
+  else if(a==='study'){S.talk=Math.min(10,S.talk+.3*(10-S.talk)/5);S.mind-=1;say('','你反复看前辈们的营业视频，抄下了十几个接话的套路。（话术↑）','sys')}
+  S.ap--;
+}
+function openLine(){LN={sent:0,msgs:[]};qOpen=true;drawLine()}
+function drawLine(){
+  const o=$('#ov'),cs=active().sort((a,b)=>b.fav-a.fav);o.hidden=false;const full=LN.sent>=4;
+  o.innerHTML=`<div class="box"><h3>LINE营业<small>今天还能发 ${4-LN.sent} 条</small></h3><div class="chat" id="chat">${LN.msgs.map(m=>`<div class="msg ${m.me?'me':''}"><i>${esc(m.w)}</i><br><p>${esc(m.x)}</p></div>`).join('')||'<p class="fine">选一个姫和消息的风格。每人每天一条。<br>日常：安全地维持关系。色恋：好感、依存上升，来店意愿高，但对讨厌色恋的人是反效果。邀约：好感够高才管用。</p>'}</div>
+  <div>${cs.map(c=>`<div class="lr"><span><b>${esc(c.name)}</b> <small>好感 ${Math.round(c.fav)} · ${c.status==='shimei'?'本指名':'LINE'}</small></span>${S.lineToday[c.id]?'<em>今天已联系</em>':`<button class="b s" data-c="${c.id}" data-y="daily" ${full?'disabled':''}>日常</button><button class="b s hot" data-c="${c.id}" data-y="iro" ${full?'disabled':''}>色恋</button><button class="b s" data-c="${c.id}" data-y="invite" ${full?'disabled':''}>邀约</button>`}</div>`).join('')||'<p class="fine">还没有能联系的姫。先在初回里赢得送り指名吧。</p>'}</div>
+  <div class="ob"><button class="b pri" data-done="1">${LN.sent?'发完了（消耗1行动点）':'关闭'}</button></div></div>`;
+  const ch=$('#chat');if(ch)ch.scrollTop=ch.scrollHeight;
+  o.onclick=e=>{
+    if(e.target.closest('[data-done]')){o.hidden=true;qOpen=false;if(LN.sent){S.ap--;log(`LINE营业：发了${LN.sent}条。`)}save();render();nextModal();return}
+    const b=e.target.closest('[data-c]');if(!b||LN.sent>=4)return;sendLine(byId(+b.dataset.c),b.dataset.y);drawLine();
+  };
+}
+function sendLine(c,y){
+  LN.sent++;c.contact=S.day;S.lineToday[c.id]=y;
+  LN.msgs.push({me:1,w:S.name,x:pick(LM[y])});
+  let r;
+  if(c.fav<20&&R()<.5)r='（已读未回）';
+  else if(y==='daily'){c.fav+=2;r=c.fav>=50?pick(['哈哈哈 想看照片！','你也是，别感冒了','嗯嗯～今天也加油']):pick(['嗯','谢谢','（贴图）'])}
+  else if(y==='iro'){if(c.prefs.iro<0){c.fav-=3;r='营业辛苦了w';c.known.iro=-1}else if(c.fav>=45){c.fav+=3;c.dep+=5;r=pick(['……笨蛋，我也是','真的吗？我今天去看你好不好','别这样说，我会当真的'])}else{c.fav+=1;c.dep+=3;r='真会说话呢'}if(c.dep>60)S.risk+=.5}
+  else{if(c.left<12000)r='这个月真的没钱了……对不起';else if(c.fav>=50){r=pick(['去！等我','嗯，晚点见','好呀，给我留位置'])+'';S.lineToday[c.id]='invite+'}else{if(c.fav<35)c.fav-=2;r=pick(['看情况吧～','这周有点忙','嗯……再说'])}}
+  LN.msgs.push({w:c.name,x:r});
+}
+function openDouhan(){
+  if(S.douhanCid)return modal('约同伴','今晚已经约好同伴了。');
+  const cs=active().filter(c=>c.fav>=30&&c.left>=30000).sort((a,b)=>b.fav-a.fav).slice(0,6);
+  if(!cs.length)return modal('约同伴','现在还没有能约出来吃饭的姫。<br><span class="fine">需要好感30以上、这个月还有余裕的姫。</span>');
+  modal('约同伴',`开店前和姫一起吃饭，再一起进店。她一定会来，预算也更宽。本店同伴ノルマ：每月2次（本月 ${S.douhan} 次）。`,cs.map(c=>({t:`约 ${esc(c.name)}（好感 ${Math.round(c.fav)}）`,f:()=>{S.ap--;c.contact=S.day;
+    if(R()<cl(c.fav/100+.2,0,.95)){S.douhanCid=c.id;S.douhan++;c.fav+=5;S.hp-=5;say('',`和${c.name}在西新宿吃了烧肉。她说「今天一起进店吧」。`,'sys');log(`和${c.name}同伴。`)}
+    else say(c.name,'「今天约了朋友……下次吧！」','her')}})).concat([{t:'算了'}]));
+}
+function startNight(){
+  const n={turn:0,tables:[],sel:0,arr:[],sales:0,fw:0,fc:0,sc:0,ev:0,kab:0,wl:0,tid:1,res:[],visited:[]};
+  S.night=n;S.phase='night';S.worked++;S.dlg=[];UI='main';
+  const ev=eventName();
+  say('',`20:00 开店。${ev?`今晚是「${ev}」！店里挂满了气球。`:''}内勤：「今天也拜托了！」`,'sys');
+  if(S.risk>=70&&R()<.45){S.fines+=50000;S.risk-=25;S.mind-=10;modal('警察立入检查','新宿署的警察突然进店，翻看了伝票和顾客名单。<br>店铺被口头指导。代表煌把你叫到后台：「你的姫的家人报了警。罚金五万，从工资里扣。下次就没有下次了。」',[{t:'……对不起'}])}
+  for(const c of active()){
+    if(S.douhanCid===c.id){n.arr.push({cid:c.id,turn:0,type:'douhan'});continue}
+    if(R()<visitP(c))n.arr.push({cid:c.id,turn:ri(0,7),type:c.status==='shimei'?'shimei':'again'});
+  }
+  if(S.hp<25)say('','镜子里的你脸色发青。今晚得悠着点。','sys');
+  arrive();
+}
+function addTable(c,type){
+  const n=S.night,b=budget(c,type);if(b<BASE*(1+TAX)||c.left<BASE*(1+TAX))return;
+  const t={id:n.tid++,type,cid:c.id,sat:cl(48+c.fav/5+(type==='douhan'?10:0),0,100),left:ri(4,7),budget:b,items:[],away:0,iro:0,seen:0,used:{}};
+  n.tables.push(t);n.sc++;n.visited.push(c.id);c.contact=S.day;
+  say('',type==='douhan'?`你和${c.name}一起进店（同伴）。`:`${c.name}来店了！${type==='again'?'（第二次来店——本指名你）':'（本指名）'}`,'sys');
+  if(!cur())n.sel=t.id;
+}
+function arrive(){
+  const n=S.night;
+  for(const a of n.arr.filter(a=>!a.done&&a.turn<=n.turn)){a.done=1;const c=byId(a.cid);if(c&&c.status!=='lost'&&!n.tables.some(t=>t.cid===c.id))addTable(c,a.type)}
+  const fa=n.tables.filter(t=>!t.done&&t.type==='first').length;
+  if(n.turn<=8&&fa<2&&R()<(isBday()?.2:.38)){
+    const c=genC(),t={id:n.tid++,type:'first',tmp:c,sat:50,score:0,seen:0,left:2,items:[],away:0,used:{}};
+    n.tables.push(t);n.fc++;
+    say('',`初回客：${c.name}（${c.age}岁·${c.job}）。轮到你坐她那桌了。`,'sys');
+    if(R()<.05){c.minor=true;modal('内勤的耳语',`「${esc(c.name)}那位初回……看起来有点小。登记写${c.age}岁，但还没看证件。」<br><span class="fine">日本未满20岁禁止饮酒，让未成年人饮酒的店会被处分。</span>`,[{t:'请内勤确认身份证',f:()=>{t.done=true;S.mind+=1;say('','证件显示她只有19岁。内勤礼貌地请她离开了。','sys')}},{t:'算了，别多事',f:()=>{S.risk+=35;say('','你装作没听到。','sys')}}])}
+    if(!cur())n.sel=t.id;
+  }
+}
+function cur(){const n=S.night;return n&&n.tables.find(t=>t.id===n.sel&&!t.done)}
+function selFirst(){const n=S.night,t=n.tables.find(t=>!t.done&&t.type!=='first')||n.tables.find(t=>!t.done);n.sel=t?t.id:0}
+function finish(t){
+  const n=S.night,c=C(t);t.done=true;if(!c)return;
+  if(t.type==='first'){
+    if(!t.seen){say('',`${c.name}的初回时间结束了，你没坐到她那桌。`,'sys');n.res.push({n:c.name,ty:'first',won:0});return}
+    const ch=t.score+S.looks*3+(S.hair?8:0)+R()*30,won=ch>=62&&!c.minor;
+    n.res.push({n:c.name,ty:'first',won});
+    if(won){c.status='line';c.fav=cl(22+t.score/4,15,60);c.contact=S.day;c.note=`${S.ym.m}/${S.day} 初回，送り指名了你。`;S.cust.push(c);n.fw++;S.mind+=2;say('',`送り指名——${c.name}选了你！在电梯前交换了LINE。`,'sys');log(`初回 ${c.name}（${c.job}）送り指名了你。`)}
+    else{S.mind-=1;say('',`${c.name}的送り选了${pick(S.hosts).n}。`,'sys')}
+    return;
+  }
+  const s=sub(t),tot=s*(1+TAX);
+  c.left=Math.max(0,c.left-tot);c.spent+=tot;c.mspent+=tot;S.sales+=s;n.sales+=s;c.visits++;c.last=S.day;c.contact=S.day;
+  const was=c.status;c.status='shimei';c.fav+=Math.round((t.sat-50)/6);
+  n.res.push({n:c.name,ty:t.type,s,tot,sat:t.sat,id:c.id});
+  say('',`${c.name}结账 ${yen(tot)}（小計 ${yen(s)}）。${t.sat<25?'她脸色难看地走了。':t.sat>75?'送她到电梯口时，她轻轻碰了碰你的手。':'你送她到电梯口。'}`,'sys');
+  if(was==='line')log(`${c.name}第二次来店，本指名了你。`);
+  if(s>=200000)log(`${c.name}一晚消费 ${yen(tot)}。`);
+}
+function addItem(t,c,id){
+  const m=M(id);t.items.push(id);t.sat+=m.call?8:3;S.drunk+=m.tw?20:m.call?10:5;
+  if(m.call){callFx(m);S.mind+=m.tw?14:3}
+  if(t.iro&&c.dep>=60&&m.p>=50000)S.risk+=m.p>=200000?8:4;
+  if(m.p>=100000)log(`${c.name}开了${m.n}。`);
+}
+function doTalk(t,c,k){
+  const v=c.prefs[k],rep=t.used[k]||0;t.used[k]=rep+1;
+  const e=(v>0?16:v<0?-11:5)+(S.talk-5)*1.5+(STY[S.style].bonus.includes(k)?5:0)-(S.drunk>60?(S.drunk-60)/5:0)-rep*6;
+  say(S.name,pick(L[k].s),'me');
+  say(c.name,rep>=2&&v>=0?'「又是这个话题？」':pick(v>0?L[k].y:v<0?L[k].n:L[k].m),'her');
+  c.known[k]=v;
+  if(t.type==='first')t.score+=e*1.6;else{t.sat+=e;c.fav+=v>0?2:v<0?-2:.5}
+  if(k==='iro'&&v>=0){c.dep+=t.type==='first'?3:6;t.iro=1;if(c.dep>60)S.risk+=1.5}
+  S.drunk+=3;
+}
+function doOrder(t,c,id){
+  const m=M(id),cost=m.p*(1+TAX),rem=remain(t);
+  say(S.name,m.call?pick([`「今晚想为你开一瓶${m.n}。」`,`「要不要来点特别的？${m.n}怎么样？」`]):`「再开一瓶${m.n}吧？」`,'me');
+  if(m.tw&&(c.fav<75||t.sat<70)){say(c.name,'「塔？……我们还没到那个程度吧。」','her');t.sat-=6;S.mind-=2;return}
+  if(cost>rem){say(c.name,pick(REFM),'her');t.sat-=4;S.mind-=1;return}
+  const p=.3+t.sat/160+c.fav/300+c.dep/300-(cost/Math.max(rem,1))*.55+(t.iro&&c.dep>=50?.1:0);
+  if(R()<cl(p,.05,.95)){say(c.name,pick(ACC),'her');addItem(t,c,id)}
+  else{say(c.name,pick(REFD),'her');t.sat-=7;S.mind-=2}
+}
+function doOma(t,c){
+  const rem=remain(t);let id=null;
+  say(S.name,'「今晚想喝什么？你决定就好。」','me');
+  if(rem>=50000*1.4&&R()<t.sat/130)id=rem>=100000*1.4&&R()<.35?'dom':'moet';
+  else if(rem>=8000*1.4&&R()<.75)id='kyo';
+  if(!id){say(c.name,'「今天就喝桌上的吧。」','her');t.sat+=2}
+  else{say(c.name,`「那……${M(id).n}！」`,'her');addItem(t,c,id)}
+}
+function doIkki(t,c){
+  S.drunk+=16;S.hp-=3;t.sat+=(c.prefs.joke>0||c.prefs.ora>0?10:5)+(S.style==='ora'?4:0);
+  say('',`「せーの！」你把整杯一口闷掉，${c.name}拍手叫好。`,'sys');
+  if(R()<.18&&remain(t)>=8000*1.4){say(c.name,'「好喝吗？那再来一瓶！」','her');addItem(t,c,'kyo')}
+}
+function tryAuto(t,id){const c=C(t),m=M(id);if(remain(t)<m.p*(1+TAX))return false;say(c.name,`「${m.n}！」`,'her');addItem(t,c,id);return true}
+function nightAct(a,v){
+  const n=S.night;
+  if(a==='sel'){n.sel=+v;UI='main';return}
+  if(a==='ui'){UI=v;return}
+  if(a==='toilet'){S.drunk=Math.max(0,S.drunk-18);S.hp-=1;say('','你躲进员工厕所，灌了两杯水，用冷水拍了拍脸。（醉意 −18）','sys');return endTurn(null)}
+  if(a==='wline'){n.wl=1;const cs=active().filter(c=>!n.visited.includes(c.id)&&!n.arr.some(x=>x.cid===c.id)&&c.fav>=35&&c.left>=12000);let got=[];
+    for(const c of cs)if(R()<.12+c.fav/600){n.arr.push({cid:c.id,turn:n.turn+2,type:c.status==='shimei'?'shimei':'again'});got.push(c.name)}
+    say('',`你在待机席给${cs.length}个姫发了「今から来れる？」……${got.length?got.join('、')+'回复：「30分钟后到！」':'大家都已读未回。'}`,'sys');return endTurn(null)}
+  if(a==='whelp'){S.drunk+=8;S.mind-=1;if(R()<.25){S.talk=Math.min(10,S.talk+.1);say('','你在玲央前辈的卓当ヘルプ，偷学到了接话的节奏。（话术 +0.1）','sys')}else say('','你在前辈的卓倒酒、换冰、看人脸色。','sys');return endTurn(null)}
+  const t=cur();if(!t)return;
+  const c=C(t);t.seen=1;
+  if(a==='talk')doTalk(t,c,v);
+  else if(a==='order')doOrder(t,c,v);
+  else if(a==='oma')doOma(t,c);
+  else if(a==='ikki')doIkki(t,c);
+  else if(a==='stop'){say(S.name,'「今天就到这里吧，早点回去休息。下次再来。」','me');say(c.name,'「……你真是个奇怪的男公关。不过，谢谢。」','her');c.trust+=10;c.fav+=3;c.dep-=6;S.risk-=4;S.mind+=2;t.left=1}
+  UI='main';S.hp-=.5;endTurn(t);
+}
+function tick(ct){
+  const n=S.night;
+  for(const t of n.tables){if(t.done)continue;
+    if(t!==ct&&t.type!=='first'){t.sat=cl(t.sat-3,0,100);t.away++;if(t.away===3){t.sat-=6;say('',`${C(t).name}在那桌频频看向你这边。（ヘルプ快撑不住了）`,'sys')}}
+    if(t===ct)t.away=0;t.sat=cl(t.sat,0,100);
+    t.left--;if(t.left<=0)finish(t);
+  }
+  n.turn++;S.hp-=1.5;
+}
+function endTurn(ct){
+  const n=S.night;tick(ct);S.peak=Math.max(S.peak,S.drunk);
+  if(S.drunk>=100&&n.turn<TURNS){tick(null);S.hp-=15;S.mind-=5;S.drunk=72;n.tables.forEach(t=>{if(!t.done)t.sat-=10});say('','……你断片了。醒来时躺在员工厕所的地板上，已经过去了半小时。','sys');modal('断片','喝太多了。你在厕所躺了半小时，卓上的姫们由ヘルプ照看。',[{t:'洗把脸回去'}])}
+  if(S.hp<=0)return hospital();
+  if(n.turn>=TURNS)return closeNight(false);
+  arrive();nightEvent();
+  if(!cur())selFirst();
+}
+function hospital(){
+  const n=S.night;n.tables.forEach(t=>{if(!t.done){t.sat-=20;finish(t)}});
+  S.hosp=true;S.cash-=30000;S.mind-=15;
+  modal('急性酒精中毒','你在卓边倒下了。救护车的灯把歌舞伎町一番街染成红色。<br>医药费 ¥30,000，需要休养两天。',[{t:'……'}]);
+  log('急性酒精中毒，被救护车送走。');
+  closeNight(true);
+}
+function nightEvent(){
+  const n=S.night;if(n.ev>=2)return;
+  const sh=n.tables.filter(t=>!t.done&&t.type!=='first');
+  if(sh.length>=2&&!n.kab&&R()<.2){
+    const[a,b]=sh,ca=C(a),cb=C(b);n.kab=1;n.ev++;
+    return modal('被り（かぶり）',`${esc(ca.name)}和${esc(cb.name)}同时在店里，彼此都知道对方也是你的姫。<br>${esc(ca.name)}瞥了一眼另一桌，故意大声说：「喂，开一瓶好的！」`,[
+      {t:'煽动气氛，享受競り',f:()=>{tryAuto(a,'dom')||tryAuto(a,'veuve')||tryAuto(a,'moet');if(R()<.6)tryAuto(b,'veuve')||tryAuto(b,'moet');a.sat-=4;b.sat-=4;ca.dep+=4;cb.dep+=4;S.risk+=3;S.mind+=3}},
+      {t:'两边来回跑，低调安抚',f:()=>{a.sat+=4;b.sat+=4;S.mind-=1;say('','你两边来回跑，好不容易稳住了气氛。','sys')}}]);
+  }
+  if(R()>.13)return;n.ev++;const r=R();
+  if(r<.35){const h=pick(S.hosts.slice(0,5));modal('前辈的一气',`${h.n}前辈把你拉到他的卓：「新人！姫想看你一气！」`,[{t:'喝！',f:()=>{S.drunk+=18;S.hp-=4;S.mind+=2;say('',`你一口闷了一整杯，${h.n}前辈的姫笑着鼓掌。`,'sys')}},{t:'「今天身体不太行……」',f:()=>{S.mind-=4;say('',`${h.n}前辈「哦」了一声，之后没再理你。`,'sys')}}])}
+  else if(r<.6){const cs=active().filter(c=>P.some(k=>c.prefs[k]>0&&!(k in c.known)));if(cs.length){const c=pick(cs),k=P.find(k=>c.prefs[k]>0&&!(k in c.known));c.known[k]=1;modal('代表的提点',`代表 煌路过时低声说：「${esc(c.name)}啊，其实很吃“${PN[k]}”那一套。记进顾客笔记里。」`,[{t:'记下了'}])}}
+  else if(r<.8&&S.risk>=40)modal('内勤的警告','内勤把你叫到后台：「有姫的家人打电话到店里来了。现在风营法管得很严，色恋营业搞过头，整个店都会被处分。」',[{t:'……明白了',f:()=>{S.mind-=4;S.risk-=5}}]);
+  else{const t=cur();if(t&&t.type!=='first'&&n.turn<=8){const c=C(t);modal('姫的朋友',`${esc(c.name)}：「我把朋友叫来了，她也想看看你们店～」`,[{t:'热烈欢迎',f:()=>{const f=genC(),ft={id:n.tid++,type:'first',tmp:f,sat:50,score:15,seen:0,left:2,items:[],away:0,used:{}};n.tables.push(ft);n.fc++;c.fav+=3;say('',`${c.name}的朋友${f.name}（${f.job}）入座初回。朋友带来的，起点不错。`,'sys')}}])}}
+}
+function closeNight(h){
+  const n=S.night;n.tables.forEach(t=>{if(!t.done)finish(t)});
+  let top=0,topN='';
+  S.hosts.forEach(x=>{const v=Math.round(x.r/26*(.25+R()*1.7)*(isBday()?.6:1)/1000)*1000;x.s+=v;if(v>top){top=v;topN=x.n}});
+  n.top=top;n.topN=topN;n.song=!h&&n.sales>top;
+  S.phase='close';UI='main';
+  if(!h){
+    say('','1:00 闭店前的ラストソング——今晚売上第一的男公关，可以唱最后一首歌。','sys');
+    if(n.song){S.mind+=12;S.songs++;const best=n.res.filter(r=>r.s).sort((a,b)=>b.s-a.s)[0];say('',`「今晚的ラスソン是……${S.name}！」你握着麦克风唱完了最后一首歌${best?`，${best.n}在台下一直看着你`:''}。`,'sys');log('拿到了ラスソン。')}
+    else say('',`ラスソン是${topN}（今晚 ${yen(top)}）。你在角落鼓掌。`,'sys');
+  }
+  log(`营业结束：売上 ${yen(n.sales)}，指名 ${n.sc} 组，初回送り ${n.fw}/${n.fc}。`);
+}
+function closeAct(a,v){
+  if(a==='after'){const c=byId(+v);c.fav+=6;c.dep+=3;c.contact=S.day;S.hp-=12;S.mind+=3;S.drunk+=8;S.peak=Math.max(S.peak,S.drunk);log(`和${c.name}アフター：拉面，然后卡拉OK到天亮。`)}
+  else if(a==='home')S.hp+=5;
+  nextDay();
+}
+function nextDay(){
+  S.liver+=Math.max(0,S.peak-50)/14;S.maxhp=Math.round(cl(100-S.liver,40,100));
+  S.drunk=0;S.peak=0;
+  let k=1;if(S.hosp){k=3;S.hosp=false;S.hp=Math.round(S.maxhp*.7)}else S.hp=Math.min(S.maxhp,S.hp+15);
+  for(let i=0;i<k;i++){
+    S.day++;S.cash-=2000;
+    if(i>0)S.hosts.forEach(h=>h.s+=Math.round(h.r/26*(.25+R()*1.7)/1000)*1000);
+    for(const c of active()){
+      if(S.day-c.contact>=3)c.fav-=2;
+      c.dep=Math.max(0,c.dep-.7);c.fav=cl(c.fav,0,100);
+      if(c.fav<12&&R()<.35){c.status='lost';S.mind-=4;log(`${c.name}把你的LINE拉黑了。`)}
+    }
+    S.risk=Math.max(0,S.risk-1.5);
+    if(S.day>dim())return monthEnd();
+  }
+  startDay();
+}
+function monthEnd(){
+  S.day=dim();S.phase='month';S.night=null;
+  const sub=S.sales,rate=sub<5e5?.4:sub<1e6?.5:sub<3e6?.55:.6,back=sub*rate,gua=S.ym.k<=3?5000*S.worked:0,base=Math.max(back,gua),dorm=40000,dpen=Math.max(0,2-S.douhan)*10000;
+  const pay=base-dorm-S.fines-dpen;
+  S.pay={sub,rate,back,gua,base,dorm,fines:S.fines,dpen,pay,rank:myRank(),worked:S.worked,douhan:S.douhan,songs:S.songs};
+  S.cash+=pay;S.history.push({ym:`${S.ym.y}年${S.ym.m}月`,sub,rank:S.pay.rank,pay});
+  log(`${S.ym.m}月締め：No.${S.pay.rank}，売上 ${yen(sub)}，实发 ${yen(pay)}。`);
+}
+function nextMonth(){
+  S.ym.m++;if(S.ym.m>12){S.ym.m=1;S.ym.y++}S.ym.k++;
+  S.day=1;S.sales=0;S.worked=0;S.douhan=0;S.fines=0;S.off=0;S.songs=0;
+  S.hosts.forEach(h=>{h.s=0;h.r*=(.85+R()*.3)});
+  S.cust.forEach(c=>{c.left=c.wallet*(c.flag==='fallen'?1.8:1);c.mspent=0;c.bday=R()<.1?ri(2,28):0});
+  startDay();
+}
+function endGame(kind){S.phase='end';S.endKind=kind;save();render()}
+
+/* ---------- render ---------- */
+const bar=(l,v,m,c)=>`<div class="st"><span>${l}<b>${Math.round(v)}/${Math.round(m)}</b></span><div class="bar ${c||''}"><i style="width:${cl(v/m*100,0,100)}%"></i></div></div>`;
+function clock(){
+  if(S.phase==='night'){const m=20*60+S.night.turn*30;return`${Math.floor(m/60)%24}:${String(m%60).padStart(2,'0')}`}
+  return{day:'14:00',close:'1:00',month:'締め日',end:''}[S.phase]||'';
+}
+function render(){
+  if(!S||S.phase==='title')return renderTitle();
+  S.hp=cl(S.hp,-50,S.maxhp);S.mind=cl(S.mind,0,100);S.risk=cl(S.risk,0,100);S.drunk=cl(S.drunk,0,130);
+  S.cust.forEach(c=>{c.fav=cl(c.fav,0,100);c.dep=cl(c.dep,0,100)});
+  if(S.phase!=='end'&&S.phase!=='month'&&!qOpen){if(S.mind<=0)return endGame('tobi');if(S.risk>=100)return endGame('police')}
+  $('#title').hidden=true;['#top','#hud','#game'].forEach(s=>$(s).hidden=false);
+  const wd='日一二三四五六'[new Date(S.ym.y,S.ym.m-1,Math.min(S.day,dim())).getDay()];
+  $('#date').textContent=`${S.ym.y}年${S.ym.m}月${Math.min(S.day,dim())}日 周${wd} · ${clock()}`;
+  $('#ev').textContent=S.phase==='day'||S.phase==='night'?eventName():'';
+  $('#hud').innerHTML=bar('体力',S.hp,S.maxhp)+bar('醉意',S.drunk,100,'r')+bar('精神',S.mind,100,'m')+(S.risk>0?bar('风营法风险',S.risk,100,'x'):'')+
+    `<div class="st n"><span>现金</span><b class="${S.cash<0?'neg':''}">${yen(S.cash)}</b></div><div class="st n"><span>本月売上（小計）</span><b>${yen(S.sales)}</b></div><div class="st n"><span>店内排名</span><b>No.${myRank()} <small class="mute">/ ${S.hosts.length+1}</small></b></div><div class="st n"><span>话术 / 外见</span><b>${S.talk.toFixed(1)} / ${S.looks.toFixed(1)}</b></div>`;
+  const t=S.phase==='night'?cur():null,c=t&&C(t);
+  scene($('#scene'),S.phase==='day'?{p:'g',mode:'day'}:{p:'g',mode:'club',girl:c,items:t?t.items:null,hair:STY[S.style].hair,empty:S.phase==='end',dim:S.phase!=='night'});
+  $('#tag').textContent=S.phase==='day'?'下午 · 寮':S.phase==='night'?(c?`${t.type==='first'?'初回':'指名'}卓 · ${c.name}`:'待机席'):S.phase==='close'?'闭店后':S.phase==='month'?'締め日':'';
+  ({day:renderDay,night:renderNight,close:renderClose,month:renderMonth,end:renderEnd})[S.phase]();
+  const d=$('#dlg');d.hidden=!S.dlg.length||S.phase==='month'||S.phase==='end';
+  d.innerHTML=S.dlg.slice(-8).map(x=>`<p class="dl ${x.c||''}">${x.w?`<b>${esc(x.w)}</b>`:''}${esc(x.x)}</p>`).join('');d.scrollTop=d.scrollHeight;
+  renderPane();save();
+}
+const btn=(a,v,t,s,cls,dis)=>`<button class="b ${cls||''}" data-a="${a}" data-v="${v??''}" ${dis?'disabled':''}><span>${t}</span>${s?`<small>${s}</small>`:''}</button>`;
+function renderDay(){
+  $('#tables').innerHTML='';
+  const dc=S.douhanCid&&byId(S.douhanCid);
+  $('#info').innerHTML=`<div class="obs">剩余行动 <b>${S.ap}/2</b>${S.hair?' · 发型已定':''}${dc?` · 今晚同伴：<em>${esc(dc.name)}</em>`:''} · 本月同伴 ${S.douhan}/2 · 公休剩 ${4-S.off} 天</div>`;
+  const no=S.ap<=0;
+  $('#acts').innerHTML=btn('line','','LINE营业','给姫发消息，提高来店意愿','',no)+btn('douhan','','约同伴','带姫吃饭后一起进店','',no)+btn('sleep','','睡觉补眠','体力 +35','',no)+btn('hair','','美容院定发型','¥3,500 · 今晚初回更容易赢','',no)+btn('gym','','健身房','外见↑（越练越慢）· 体力 −8','',no)+btn('study','','看营业视频','话术↑（越学越慢）','',no)+btn('off','',`今天公休`,`不出勤，恢复体力和精神（剩 ${4-S.off} 天）`,'',S.off>=4)+btn('go','','出勤 →',S.hp<30?'体力很低，小心喝倒':'20:00 开店','pri');
+}
+function renderNight(){
+  const n=S.night,t=cur(),c=t&&C(t);
+  const act=n.tables.filter(x=>!x.done);
+  $('#tables').innerHTML=act.map(x=>{const xc=C(x),lb={first:'初回',shimei:'本指名',again:'再来·指名',douhan:'同伴'}[x.type];return`<button class="tb ${x.id===n.sel?'on':''}" data-a="sel" data-v="${x.id}"><b>${esc(xc.name)}</b><span>${lb} · 还剩 ${x.left} 回合</span><span class="mt"><i style="width:${x.sat}%"></i></span>${x.type!=='first'?`<span class="f">${yen(sub(x))}</span>`:`<span>${x.seen?'已坐台':'等你过去'}</span>`}</button>`}).join('')||'';
+  let info='';
+  if(t&&t.type==='first')info=`<div class="obs"><b>${esc(c.name)}</b> ${c.age}岁 · ${esc(c.job)} · 初回<br>观察：<em>${esc(c.hint)}</em></div>`;
+  else if(t){const r=remain(t)/t.budget,feel=r>.6?'看起来还很宽裕':r>.3?'还可以':r>.1?'快到极限了':'已经到底了';
+    info=`<div class="bill"><div class="bh"><b>伝票 · ${esc(c.name)}</b><span>好感 ${Math.round(c.fav)} · 依存 ${Math.round(c.dep)} · 满足 ${Math.round(t.sat)}</span></div><div class="bl"><span>セット+指名料 ${yen(BASE)}</span>${t.items.map(id=>`<span>${M(id).n} ${yen(M(id).p)}</span>`).join('')}</div><div>小計 <b>${yen(sub(t))}</b> · 含TAX 40% <b>${yen(sub(t)*(1+TAX))}</b> · 她今晚的余裕：${feel}</div></div>`}
+  else info=`<div class="obs">待机席。${n.tables.some(x=>!x.done)?'':'现在没有你的卓。'}回合 ${n.turn+1}/${TURNS}</div>`;
+  $('#info').innerHTML=info;
+  let h='';
+  const tp=k=>{const kv=c&&c.known[k];const mk=kv===undefined?'':kv>0?' ♥':kv<0?' ✕':' ·';return btn('talk',k,PN[k]+mk,{listen:'听她说',joke:'讲笑话',praise:'夸她',ora:'强势一点',smart:'聊书影旅行',iro:'说甜言蜜语'}[k],k==='iro'?'hot':'')};
+  if(!t){h=btn('wline','','发LINE叫客','「今から来れる？」','',n.wl)+btn('whelp','','去前辈卓当ヘルプ','醉意 +8，可能偷学话术')+btn('toilet','','去厕所醒酒','醉意 −18')}
+  else if(t.type==='first'){h=P.map(tp).join('')+btn('toilet','','去厕所醒酒','醉意 −18')}
+  else if(UI==='talk'){h=P.map(tp).join('')+btn('ui','main','← 返回','')}
+  else if(UI==='menu'){h=MENU.map(m=>btn('order',m.id,m.n,`<span class="p">${yen(m.p)}</span> · 含税 ${yen(m.p*(1+TAX))}${m.call?' · call':''}`,m.tw?'hot':'')).join('')+btn('ui','main','← 返回','')}
+  else h=btn('ui','talk','聊天 …','选话题')+btn('ui','menu','推荐点酒 …','香槟以上会喊call')+btn('oma','','让她自己点','不扫兴，但点得少')+btn('ikki','','一気！','醉意 +16，气氛上升')+btn('toilet','','去厕所醒酒','醉意 −18')+btn('stop','','劝她早点回家','今晚就到这里','warn');
+  $('#acts').innerHTML=h+`<p class="fine full">回合 ${Math.min(n.turn+1,TURNS)}/${TURNS} · 你坐一桌时，其他卓由ヘルプ照看，满足度会下降。</p>`;
+}
+function renderClose(){
+  const n=S.night,rs=n.res.filter(r=>r.ty!=='first');
+  $('#tables').innerHTML='';
+  $('#info').innerHTML=`<div class="sum"><h3>本日营业</h3>${rs.length?`<div class="tw"><table><thead><tr><th>姫</th><th>类型</th><th class="r">小計</th><th class="r">含税</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${{shimei:'本指名',again:'再来',douhan:'同伴'}[r.ty]}</td><td class="r">${yen(r.s)}</td><td class="r">${yen(r.tot)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">今晚没有指名客。</p>'}<p>初回送り ${n.fw}/${n.fc} · 本日売上（小計）<b class="big" style="font-size:28px;display:block">${yen(n.sales)}</b></p></div>`;
+  if(S.hosp){$('#acts').innerHTML=btn('home','','在医院醒来……','跳过两天');return}
+  const ids=[...new Set(rs.map(r=>r.id))].map(byId).filter(c=>c&&c.fav>=35);
+  $('#acts').innerHTML=ids.map(c=>btn('after',c.id,`和${esc(c.name)}アフター`,'好感 +6 · 体力 −12')).join('')+btn('home','','回寮睡觉','体力 +5','pri');
+}
+function renderMonth(){
+  const p=S.pay,tt=p.rank===1?'伝説の新人——入店就拿下No.1':p.rank<=3?'干部候补。代表开始记住你的名字了':p.sub>=1e6?'小有名气的売れっ子':p.sub>=3e5?'还算像样的新人':'代表：「下个月再这样，就回老家吧。」';
+  $('#tables').innerHTML='';
+  $('#info').innerHTML=`<div class="sum"><p class="mute" style="margin:0">${S.ym.y}年${S.ym.m}月 締め</p><div class="big">No.${p.rank} · ${esc(S.name)}</div><p class="ttlz" style="font-family:'Noto Serif SC',serif;font-weight:900;font-size:22px">${tt}</p>
+  <div class="tw"><table><tbody><tr><td>本月売上（小計）</td><td class="r">${yen(p.sub)}</td></tr><tr><td>バック（スライド ${Math.round(p.rate*100)}%）</td><td class="r">${yen(p.back)}</td></tr>${p.gua?`<tr><td>新人保底（日给¥5,000 × 出勤${p.worked}天）</td><td class="r">${yen(p.gua)}</td></tr>`:''}<tr><td>采用（取高者）</td><td class="r">${yen(p.base)}</td></tr><tr><td>寮费</td><td class="r">−${yen(p.dorm)}</td></tr>${p.fines?`<tr><td>罚金</td><td class="r">−${yen(p.fines)}</td></tr>`:''}${p.dpen?`<tr><td>同伴ノルマ未达（${p.douhan}/2）</td><td class="r">−${yen(p.dpen)}</td></tr>`:''}<tr><th>实发工资</th><th class="r ${p.pay<0?'neg':''}">${yen(p.pay)}</th></tr></tbody></table></div>
+  <p class="fine">ラスソン ${p.songs} 次 · 同伴 ${p.douhan} 次 · 出勤 ${p.worked} 天 · 肝脏损伤 ${Math.round(S.liver)}（体力上限 ${S.maxhp}）</p>
+  <h3 style="font-size:18px;margin-top:10px">姫们的这个月</h3>${active().concat(S.cust.filter(c=>c.status==='lost')).filter(c=>c.mspent>0||c.flag).sort((a,b)=>b.mspent-a.mspent).slice(0,8).map(c=>`<p class="lg"><b>${esc(c.name)}</b>${yen(c.mspent)} · ${c.flag==='fallen'?'为了来见你，她换了工作。':c.flag==='protected'?'你劝过她别勉强。她还在来，只是少了些。':c.dep>=80?'几乎每天都在想你。她的生活还好吗？':c.left<1?'这个月的钱全花在了这里。':'还会再来。'}</p>`).join('')||'<p class="mute">这个月没有姫在你身上消费。</p>'}</div>`;
+  $('#acts').innerHTML=btn('next','','进入下个月 →','顾客关系保留，业绩清零','pri')+btn('restart','','重新开始','回到标题');
+}
+function renderEnd(){
+  const k=S.endKind,T={tobi:['飛んだ','某天早上，你没有出现在店里。LINE全部退出，手机关机。歌舞伎町的夜照常继续，你的名字很快从看板上消失了。'],police:['警察指导','有姫的家人向警察报案。店铺依据改正风营法被处以行政处分，代表把你叫进办公室：「你明天不用来了。」']}[k]||['结束',''];
+  $('#tables').innerHTML='';
+  $('#info').innerHTML=`<div class="sum"><div class="big">${T[0]}</div><p>${T[1]}</p><p class="fine">入店 ${S.ym.k} 个月 · 本月売上 ${yen(S.sales)} · 累计姫 ${S.cust.length} 人 · 现金 ${yen(S.cash)}</p>${S.history.length?`<div class="tw"><table><thead><tr><th>月份</th><th class="r">排名</th><th class="r">売上</th><th class="r">实发</th></tr></thead><tbody>${S.history.map(h=>`<tr><td>${h.ym}</td><td class="r">No.${h.rank}</td><td class="r">${yen(h.sub)}</td><td class="r">${yen(h.pay)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  $('#acts').innerHTML=btn('restart','','重新开始','回到标题','pri');
+}
+function renderPane(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===TAB));
+  let h='';
+  if(TAB==='cust'){
+    const cs=S.cust.filter(c=>c.status!=='lost').sort((a,b)=>(b.status==='shimei')-(a.status==='shimei')||b.fav-a.fav),lost=S.cust.filter(c=>c.status==='lost');
+    h=`<h3>顾客笔记 · ${cs.length} 人</h3>`+(cs.map(card).join('')||'<p class="mute">还没有姫。在初回里赢得送り指名，就能交换LINE。</p>')+(lost.length?`<details><summary class="mute">已流失 ${lost.length} 人</summary>${lost.map(card).join('')}</details>`:'');
+  }else if(TAB==='rank'){
+    const Lr=[...S.hosts.map(h=>({n:h.n,s:h.s})),{n:S.name,s:S.sales,me:1}].sort((a,b)=>b.s-a.s);
+    const i=Lr.findIndex(x=>x.me);
+    h=`<h3>${S.ym.m}月 売上排名</h3>${Lr.map((x,j)=>`<div class="rk ${x.me?'me':''}"><span class="no">No.${j+1}</span><span>${esc(x.n)}${x.me?' <small>你</small>':j===0?' <small>本店No.1</small>':''}</span><span class="v">${yen(x.s)}</span></div>`).join('')}${i>0?`<p class="fine">距离 No.${i} 还差 ${yen(Lr[i-1].s-S.sales)}。</p>`:''}<p class="fine">バック率：小計 50万以下 40% · 100万以下 50% · 300万以下 55% · 以上 60%</p>`;
+  }else if(TAB==='log'){h=`<h3>日志</h3>`+S.log.slice().reverse().slice(0,80).map(l=>`<p class="lg"><b>${l.d}</b>${esc(l.x)}</p>`).join('')}
+  else h=$('#helpT').innerHTML;
+  $('#pane').innerHTML=h;
+}
+function card(c){
+  const st={line:'LINE',shimei:'本指名',lost:'流失'}[c.status],r=c.left/c.wallet,money=c.left<12000?'好像已经花光了':r>.6?'看起来很宽裕':r>.3?'普通':'这个月有点紧';
+  const kn=P.filter(k=>k in c.known).map(k=>`<span class="pf ${c.known[k]>0?'y':c.known[k]<0?'n':''}">${c.known[k]>0?'♥ ':''}${PN[k]}</span>`).join('');
+  return`<div class="cc ${c.status}"><div class="ch"><b>${esc(c.name)}</b><span>${c.age}岁 · ${esc(c.job)}</span><em>${st}</em></div><div class="mm"><span>好感</span><div class="bar"><i style="width:${c.fav}%"></i></div><span>依存</span><div class="bar ${c.dep>=70?'x':'r'}"><i style="width:${c.dep}%"></i></div></div><div class="cn">来店 ${c.visits} 次 · 本月 ${yen(c.mspent)} · ${money}${c.bday?` · 生日 ${S.ym.m}/${c.bday}`:''}</div><div class="pfs">${kn||'<span class="pf">还不了解她的喜好</span>'}</div>${c.note?`<div class="cn">${esc(c.note)}</div>`:''}</div>`;
+}
+function renderTitle(){
+  ['#top','#hud','#game'].forEach(s=>$(s).hidden=true);$('#title').hidden=false;
+  scene($('#tscene'),{p:'t',mode:'club',girl:DEMO,items:['kyo','moet','dom','tower','rose','arm'],hair:STY.prince.hair});
+  const sv=load();$('#cont').hidden=!(sv&&sv.phase!=='end');
+}
+
+/* ---------- events ---------- */
+$('#sty').innerHTML=Object.entries(STY).map(([k,s],i)=>`<label><input type="radio" name="sty" value="${k}" ${i?'':'checked'}>${s.n}<small>${s.d} · 外见${s.looks} 话术${s.talk}</small></label>`).join('');
+$('#nf').addEventListener('submit',e=>{e.preventDefault();const nm=($('#gn').value||'').trim().slice(0,8)||'響';const st=(document.querySelector('input[name=sty]:checked')||{}).value||'prince';newGame(nm,st);render()});
+$('#cont').addEventListener('click',()=>{const sv=load();if(sv){S=sv;render()}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;TAB=b.dataset.tab;renderPane()});
+$('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||qOpen)return;doAct(b.dataset.a,b.dataset.v)});
+$('#tables').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||qOpen)return;doAct(b.dataset.a,b.dataset.v)});
+function doAct(a,v){
+  if(a==='restart'){S={phase:'title'};try{localStorage.removeItem(KEY)}catch(e){}return render()}
+  if(S.phase==='day')dayAct(a,v);
+  else if(S.phase==='night')nightAct(a,v);
+  else if(S.phase==='close')closeAct(a,v);
+  else if(S.phase==='month'&&a==='next')nextMonth();
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+function start(d){if(d&&d.v===1)S=d;else S={phase:'title'};render()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<template id="helpT">
+<h3>营业规则</h3>
+<ul>
+<li><b>营业时间</b> 20:00–1:00（1部营业），每30分钟一回合，一晚10回合。你一回合只能坐一桌，其他卓由ヘルプ照看，姫的满足度会下降；离开太久她会不高兴。</li>
+<li><b>初回</b> 新客以几千日元的初回价格体验，男公关轮流坐台，你大约有两回合。读懂「观察」里的线索，打动她，她就会选你送她出店（送り指名）并交换LINE。</li>
+<li><b>本指名</b> 永久指名制：她第二次来店指名你，就一直是你的姫。</li>
+<li><b>料金</b> セット+指名料 ¥8,000，酒水另计，结账时加 TAX・服务费 40%。你的業績按小計（税前）计算。</li>
+<li><b>シャンパンコール</b> 香槟以上的酒会触发全店喊call，你要陪着喝。</li>
+<li><b>ラスソン</b> 当晚売上第一的男公关可以唱最后一首歌。</li>
+<li><b>給料</b> スライド制返点（バック）：小計 50万以下 40%、100万以下 50%、300万以下 55%、以上 60%。入店前三个月保底日给 ¥5,000，取高者。扣寮费 ¥40,000、罚金；同伴ノルマ每月2次，缺1次罚 ¥10,000。</li>
+<li><b>身体</b> 醉意到100会断片；体力归零会被救护车送走。每晚醉得越狠，肝脏越伤，体力上限会慢慢下降。精神归零你会「飛ぶ」——不辞而别。</li>
+<li><b>法规</b> 2025年6月施行的改正风营法禁止：利用顾客的恋爱感情要求消费、为让顾客付钱而要求其卖春或去风俗店工作、威逼催收。歌舞伎町的大型店已自主废除売掛（赊账）。对依存度高的姫用色恋推酒，风险槽会上涨；满了会被警察处理。</li>
+</ul>
+<h3>小技巧</h3>
+<ul>
+<li>顾客笔记会记下试过的话题：♥ 喜欢，划线表示讨厌。代表偶尔会告诉你姫的喜好。</li>
+<li>点酒前看伝票上的「余裕」。超过她的预算硬推，只会扫兴。</li>
+<li>被り时可以挑起競り，但两边都会不满，依存也会上升。</li>
+<li>同伴的姫一定来、预算更宽；生日和活动日是冲业绩的机会。</li>
+</ul>
+<p class="fine">价格为歌舞伎町常见价位的大致参考。店名、人物、事件均为虚构。</p>
+</template>
+</body>
+</html>
