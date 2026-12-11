@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>牛郎店模拟器</title>
-<meta name="claude:search" content="歌舞伎町牛郎店（ホストクラブ）新人男公关模拟游戏。白天发LINE、约同伴、去美容院，夜里在几张卓之间周旋：接初回争送り指名、聊天、点香槟触发香槟call、陪喝一气，月底締め日结算排名、返点与工资，并有醉意、肝脏、精神与风营法风险等系统。酒红天鹅绒与香槟金的夜店界面，带卓台插画场景、伝票和顾客笔记，类似文字经营养成模拟游戏。">
+<meta name="claude:search" content="歌舞伎町牛郎店（ホストクラブ）新人男公关模拟游戏。白天一键安排LINE营业和同伴，夜里在几张卓之间周旋或一键快进到名场面：接初回争送り指名、香槟call、被り競り、拼酒；顾客有地雷系、酒豪、富婆等人设，月底締め日结算排名与工资。酒红天鹅绒与香槟金的夜店界面，带卓台插画场景、伝票和顾客笔记，类似文字经营养成模拟游戏。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
@@ -75,6 +75,7 @@ h1,h2,h3{font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;line-heig
 .dl.sys{font-size:14px}
 .acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px 16px 20px}
 .acts .full{grid-column:1/-1}
+.acts .wide{grid-column:span 2}
 .b{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#2a0c14;cursor:pointer;text-align:left;display:grid;align-content:center;gap:1px;line-height:1.3}
 .b small{font-size:13px;color:var(--mute)}
 .b:hover{background:var(--vel2)}
@@ -170,6 +171,9 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .row .b{flex:1 1 160px;text-align:center;justify-content:center}
 @media(max-width:760px){#title{display:block}#title .tsc{height:230px;min-height:0}.sign{margin:16px}}
 @media(max-width:600px){.top .loc{display:none}.hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}.st.n b{font-size:15px}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}.dlg{max-height:170px}th,td{padding:4px}}
+.qk,.tb .qk{display:inline-block;font-size:12px;font-weight:500;padding:0 7px;border-radius:999px;background:rgba(255,115,150,.18);color:#ffc2d1;white-space:nowrap;vertical-align:middle;line-height:1.6}
+.b.rec{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#3d1520}
+.chat .msg p{font-size:15px}
 @media(prefers-reduced-motion:reduce){.cw,.call i{animation:none}.call i{display:none}.bar i{transition:none}}
 </style>
 </head>
@@ -201,7 +205,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="sign">
       <div class="mark">CLUB ASTERISM</div>
       <h1>牛郎店模拟器</h1>
-      <p>新宿歌舞伎町，晚上八点。你是刚入店的新人男公关。白天发LINE、约同伴、去美容院定发型；夜里在几张卓之间来回奔走，接初回、喊香槟call、陪喝一气。月底締め日，看板上会写上你的名次。</p>
+      <p>新宿歌舞伎町，晚上八点。你是刚入店的新人男公关。地雷系、酒豪、富婆、初回荒らし……今晚坐你对面的会是谁？白天一键安排，夜里快进到名场面：香槟call、被り競り、拼酒、パネマジ翻车。12夜之后締め日，看板上会写上你的名次。</p>
       <form id="nf">
         <label for="gn">源氏名（花名）</label>
         <input type="text" id="gn" maxlength="8" value="響" autocomplete="off">
@@ -220,14 +224,33 @@ const $=s=>document.querySelector(s);
 const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='hostclub-sim-v1',TAX=.4,TURNS=10,BASE=8000;
+const KEY='hostclub-sim-v2',TAX=.4,TURNS=6,NIGHTS=12,BASE=8000;
 const P=['listen','joke','praise','ora','smart','iro'];
 const PN={listen:'倾听共感',joke:'逗笑耍宝',praise:'夸奖赞美',ora:'强势オラ',smart:'知性话题',iro:'甜言色恋'};
+const PS={listen:'听她吐槽',joke:'讲个笑话',praise:'夸她',ora:'强势一点',smart:'聊书影旅行',iro:'说甜言蜜语'};
 const STY={prince:{n:'王子系',d:'温柔优雅，颜值高。夸奖、色恋加成',looks:7,talk:4,bonus:['praise','iro'],hair:'#ead9b5'},
  ora:{n:'オラ系',d:'强势带点坏。强势话术、一气加成',looks:5,talk:5,bonus:['ora'],hair:'#3a2a24'},
  kawaii:{n:'可爱弟弟系',d:'嘴甜爱撒娇的气氛担当。逗笑加成',looks:6,talk:4,bonus:['joke'],hair:'#c98a5a'},
  smart:{n:'知性系',d:'会聊会听，长相普通。知性、倾听加成',looks:4,talk:6,bonus:['smart','listen'],hair:'#2c211c'}};
-const JOBS=[{n:'公司职员',w:[60,140],a:[23,33],t:'listen',p:30},{n:'护士',w:[80,180],a:[23,34],t:'listen',p:12},{n:'美容师',w:[50,120],a:[21,30],t:'praise',p:10},{n:'大学生',w:[20,60],a:[20,22],t:'joke',p:8},{n:'キャバ嬢',w:[400,1500],a:[20,28],t:'iro',p:15},{n:'ラウンジ嬢',w:[300,1000],a:[21,29],t:'praise',p:9},{n:'女社长',w:[1000,4000],a:[32,48],t:'ora',p:5},{n:'医生',w:[800,2500],a:[29,42],t:'smart',p:4},{n:'富太太',w:[600,3000],a:[35,50],t:'smart',p:7}];
+const JOBS=[{n:'公司职员',w:[60,140],a:[23,33],t:'listen',p:28},{n:'护士',w:[80,180],a:[23,34],t:'listen',p:11},{n:'美容师',w:[50,120],a:[21,30],t:'praise',p:10},{n:'大学生',w:[20,60],a:[20,22],t:'joke',p:7},{n:'キャバ嬢',w:[400,1500],a:[20,28],t:'iro',p:16},{n:'ラウンジ嬢',w:[300,1000],a:[21,29],t:'praise',p:10},{n:'女社长',w:[1000,4000],a:[32,48],t:'ora',p:6},{n:'医生',w:[800,2500],a:[29,42],t:'smart',p:4},{n:'富太太',w:[600,3000],a:[35,50],t:'smart',p:8}];
+const QK={
+ jirai:{n:'地雷系',d:'黑粉配色、厚底鞋，包上挂满吧唧',like:'iro',t:'依存涨得飞快，离桌太久会翻脸'},
+ sake:{n:'酒豪',d:'进门先问「这里最烈的是什么？」',like:'ora',t:'爱一气、会找你拼酒'},
+ fuga:{n:'富婆',d:'手腕上的表够付你一年房租',like:'praise',job:['女社长','富太太'],t:'预算翻倍，心情好会自己搭塔'},
+ arashi:{n:'初回荒らし',d:'对各家店的初回价格了如指掌',t:'只喝便宜初回酒，基本不会再来'},
+ tsukkomi:{n:'吐槽役',d:'看你第一眼就笑出了声',like:'joke',dis:'iro',t:'嘴毒，但喜欢会接梗的人'},
+ uranai:{n:'占卜控',d:'一坐下就问你的星座和血型',t:'每晚的「幸运话题」都不一样'},
+ oshi:{n:'推し活',d:'手机壳里夹着偶像小卡',like:'praise',t:'把你当「担当」应援，香槟call加成'},
+ shachiku:{n:'社畜',d:'工牌还挂在脖子上，忘了摘',like:'listen',job:['公司职员','护士'],t:'你离桌时她会睡着，不会掉满足度'}};
+const QL={
+ jirai:['「你今天有没有跟别的姫说话？说实话。」','「ぴえん（；ω；）你回LINE好慢」','「要是你不在，我就……算了。」'],
+ sake:['「就这？再来。」','「你们店的酒是兑了水吧？」','「一气？我先干为敬。」'],
+ fuga:['「格局打开，别看价格。」','「这家店能整个包下来吗？」','「钱能解决的事都不叫事。」'],
+ arashi:['「初回的鏡月可以续吗？免费那种。」','「下一个男公关几分钟后来？」','「初回是90分钟对吧，还剩23分钟。」'],
+ tsukkomi:['「你这发型是被雷劈过吗？」','「这句台词是营业教科书第几页的？」','「你笑起来像一只受惊的柴犬。」','「这话术，CPU都被你干烧了。」'],
+ uranai:['「今天水逆，你说话小心点。」','「你的面相……下个月会转运。」','「我们俩的星座配对指数是87%哦。」'],
+ oshi:['「担当しか勝たん！」','「回去要把你的照片做成吧唧。」','「今天也是为担当爆金币的一天！」'],
+ shachiku:['「明天早上六点还要开会……再来一杯。」','「家人们谁懂啊，今天加班到九点。」','「我现在是靠酒精和意志力在运转。」']};
 const NAMES='美咲 優奈 莉子 彩花 真由 愛梨 七海 結衣 沙羅 玲奈 杏 葵 瑠美 千夏 麗華 紗希 舞 遥 茉莉 心愛 亜美 由佳 夏帆 詩織 凛 萌 桃子 絢子 華蓮 美月 柚希 楓 さくら 琴音 紬 ひより'.split(' ');
 const HAIR=['#2a1a14','#4e2e1e','#7a4c30','#b98a55','#e3cfa6','#a64f70','#5d4380','#16161a'];
 const DRESS=['#ece5da','#1b1b22','#c23a5a','#6d4aa8','#2f6f9a','#d98aa6','#0f0f12','#b8893e'];
@@ -235,66 +258,79 @@ const SKIN=['#f4d9c6','#ecc6aa','#ddb08e'];
 const HINT={listen:['一坐下就叹气，说今天又被上司骂了','眼下有淡淡的黑眼圈','说话前总先说「抱歉，我可能有点烦」'],joke:['自己先讲了个冷笑话','看到隔壁桌的香槟call笑个不停','说「最近都没怎么大笑过」'],praise:['新做的美甲有意无意放在桌上','换了新发色，照了好几次镜子','名牌包放在最显眼的位置'],ora:['说喜欢「有点坏」的男人','新人温柔搭话时显得很无聊','语气很冲，像在试探你'],smart:['包里露出一本文库本','在聊最近看的展览','说话很有条理，像在开会'],iro:['一坐下就问你「有女朋友吗？」','说「最近好想谈恋爱」','盯着你的眼睛看了很久']};
 const L={
  listen:{s:['你安静听她讲公司的事，适时点头：「那也太过分了，你已经很努力了。」','「慢慢说，今晚我只听你的。」你把她的杯子添满。','你问她最近睡得好不好，她愣了一下。'],y:['「……谢谢。好久没人这样听我说话了。」','她说着说着笑了出来：「说出来舒服多了。」','「你跟别的男公关不太一样呢。」'],m:['「嗯，也没什么啦。」她转开了话题。','她礼貌地笑笑：「你人真好。」'],n:['「你只会『嗯嗯』吗？好无聊。」','她低头看手机：「……换个话题吧。」']},
- joke:{s:['你学起代表训话的样子：「新人！站姿！」','「我上周一气喝到把领带绑在额头上。」','你自黑发型：「今天美容院把我吹成了菠萝。」'],y:['她笑到拍你的手臂：「你好蠢哈哈哈！」','「笑死，再来一个！」','她笑得眼泪都出来了。'],m:['她轻笑一声：「还行吧。」','「……噗。」她勉强给了点面子。'],n:['空气安静了三秒。「……哦。」','「来这里不是为了听冷笑话的。」']},
- praise:{s:['「这个美甲颜色好适合你，新做的？」','「今天的妆换了吧？眼睛特别好看。」','「你一进门我就注意到了。」'],y:['「欸～被你发现了？」她把手伸过来给你看。','她嘴上说「骗人」，嘴角却压不住。','「再多说点嘛。」'],m:['「谢谢～」她习以为常地点头。','「你们都这么说。」'],n:['「客套话就免了吧。」','她皱眉：「我不喜欢被这样恭维。」']},
- ora:{s:['「上次说要来结果没来吧？」你故意板着脸。','「今天别急着回去，陪我喝到最后。」','「手机放下，看着我。」'],y:['「……好啦，知道了啦。」她小声说。','她像心跳漏了一拍似的看着你。','「就喜欢你这种有点坏的。」'],m:['她挑眉：「哦？挺有自信嘛。」','「……你是不是漫画看太多了。」'],n:['「哈？你算老几？」','她脸色一沉：「我花钱不是来被凶的。」']},
+ joke:{s:['你学起代表训话的样子：「新人！站姿！」','「我上周一气喝到把领带绑在额头上。」','你自黑发型：「今天美容院把我吹成了菠萝。」','「我的看板照修得太狠，我妈都没认出来。」'],y:['她笑到拍你的手臂：「你好蠢哈哈哈！」','「笑死，再来一个！」','她笑得眼泪都出来了：「泰酷辣！」'],m:['她轻笑一声：「还行吧。」','「……噗。」她勉强给了点面子。'],n:['空气安静了三秒。「……哦。」','「来这里不是为了听冷笑话的。」','她面无表情：「社死现场。」']},
+ praise:{s:['「这个美甲颜色好适合你，新做的？」','「今天的妆换了吧？眼睛特别好看。」','「你一进门我就注意到了。」'],y:['「欸～被你发现了？」她把手伸过来给你看。','她嘴上说「骗人」，嘴角却压不住。','「再多说点嘛，尊嘟假嘟？」'],m:['「谢谢～」她习以为常地点头。','「你们都这么说。」'],n:['「客套话就免了吧。」','她皱眉：「我不喜欢被这样恭维。」']},
+ ora:{s:['「上次说要来结果没来吧？」你故意板着脸。','「今天别急着回去，陪我喝到最后。」','「手机放下，看着我。」'],y:['「……好啦，知道了啦。」她小声说。','她像心跳漏了一拍似的看着你。','「就喜欢你这种有点坏的。」'],m:['她挑眉：「哦？挺有自信嘛。」','「……你是不是漫画看太多了。」'],n:['「哈？你算老几？」','她脸色一沉：「我花钱不是来被凶的。」','「你在PUA我？退！退！退！」']},
  smart:{s:['你聊起最近那部电影的结局。','「你包里那本书我也读过，最后一章你怎么看？」','你说起去京都旅行时迷路的事。'],y:['「你居然懂这个？意外地有内涵嘛。」','她眼睛亮了，滔滔不绝地聊起来。','「下次推荐书给我。」'],m:['「嗯……我没怎么看。」','她听得有一搭没一搭。'],n:['「好难懂……聊点轻松的吧。」','「来这里还要上课吗？」']},
  iro:{s:['你凑近她耳边：「说真的，今晚我最想见的就是你。」','「别的姫我都只是工作，你不一样。」','「要是能早点认识你就好了。」'],y:['「……真的？」她抓住了你的袖子。','她脸红了，假装喝酒掩饰。','「笨蛋……这种话不要随便说啦。」声音却很开心。'],m:['「嘴真甜呢。」她笑而不语。','「这句话你说过几次了？」'],n:['「这种话你对每个人都说吧。」她冷了下来。','「我是来喝酒的，别搞色恋那一套。」']}};
-const ACC=['「……好啊，今天特别。」','「为了你的排名哦。」','「开吧开吧！」','「真拿你没办法。」'];
-const REFM=['「这个月真的不行啦……」','「你是不是忘了我是普通上班族？」','「下次吧，下次。」'];
+const ACC=['「……好啊，今天特别。」','「为了你的排名哦。」','「开吧开吧！今晚爆金币！」','「真拿你没办法。」'];
+const REFM=['「这个月真的不行啦……」','「你是不是忘了我是打工人？」','「下次吧，下次。」','「我的钱包在哭你听到了吗？」'];
 const REFD=['「现在没那个心情。」','「你就只想着让我点酒吗？」','「……再说吧。」'];
+const IKKI=['「飲んで飲んで飲んで～ 飲んで飲んで飲んで～ 飲んで！」','「それイッキ！イッキ！イッキ！」','「干了这杯，还有三杯！」','「姫のために～ 一気で～ 飲み干せ！」'];
+const SONG=['你唱了一首抒情歌，副歌破音了，全场却跟着大合唱。','你点了一首动漫OP，姫们笑到拍桌。','你唱到一半忘词，DJ很懂事地把音量调大了。','你唱得太投入，单膝跪在了桌上的冰桶旁边。'];
+const SHOP=['内勤在对讲机里喊：「3番卓，鏡月追加ー！」','隔壁卓的前辈正在解释为什么他的看板照是三年前拍的。（パネマジ）','DJ第108次放起那首call曲，全店条件反射地拍手。','新人陽向被一气到当场灵魂出窍，被ヘルプ拖去了后台。','代表在吧台后面擦杯子，眼神像在擦你的工资。','某位姫正用计算器算TAX，脸色越来越白。','玲央前辈路过时撂下一句：「店里只有两种男公关——我，和我以外的。」','隔壁卓有人大喊：「俺の姫が世界一〜！」','后台白板上写着本月目标：「全员、肝脏、守护。」','春樹把ドンペリ的空瓶当麦克风唱了起来，被代表瞪了一眼。','有位姫说「我只是路过」，然后坐了三个小时。','隔壁的香槟塔搭到第三层时晃了一下，全场屏住呼吸。','真白前辈在厕所镜子前练习「自然的心碎表情」。','琉偉前辈的生日贺卡被发现是去年那张改了名字。','内勤宣布：今晚冰块不够，一气请用常温的。','颯前辈在门口摆了二十分钟pose，没有一个人进来。','店里停电三秒。灯亮时，所有姫都在补妆。','代表：「新人！笑容！你那叫笑吗？那叫营业事故。」'];
 const MENU=[{id:'kyo',n:'鏡月 ボトル',p:8000,k:'sh'},{id:'moet',n:'モエ・エ・シャンドン',p:50000,c:'#203a2a',l:'#f3ead8',call:1},{id:'veuve',n:'ヴーヴ・クリコ',p:60000,c:'#1d2f22',l:'#f2a13a',call:1},{id:'dom',n:'ドン・ペリニヨン',p:100000,c:'#141414',l:'#e9e2cf',call:1},{id:'angel',n:'エンジェル',p:200000,c:'#e6e6ec',l:'#b9a06a',call:1},{id:'rose',n:'ドンペリ ロゼ',p:250000,c:'#1a1414',l:'#e88aa6',call:1},{id:'arm',n:'アルマン・ド・ブリニャック',p:300000,c:'#d8b04a',l:'#7a5a1a',call:1},{id:'tower',n:'シャンパンタワー',p:1000000,tw:1,call:1}];
 const M=id=>MENU.find(m=>m.id===id);
 const HOSTS=[['玲央',9e6],['蒼',5.6e6],['隼人',3.3e6],['真白',2.1e6],['琉偉',1.4e6],['颯',7.5e5],['陽向',3.2e5],['春樹',1.8e5]];
 const EV={1:[15,'新春イベント'],2:[14,'バレンタインイベント'],3:[14,'ホワイトデーイベント'],4:[18,'春の周年祭'],5:[20,'初夏イベント'],6:[20,'梅雨イベント'],7:[20,'浴衣イベント'],8:[20,'夏祭りイベント'],9:[18,'秋の周年祭'],10:[31,'ハロウィンイベント'],11:[20,'ボジョレーイベント'],12:[24,'クリスマスイベント']};
 const LM={daily:['今天好冷，记得多穿点','刚起床，路上看到一只超胖的猫','昨天谢谢你～今天也要加油哦'],iro:['昨晚梦到你了','突然好想你','今天店里只想见你一个人'],invite:['今晚有空吗？想见你','今天来店里吗？给你留了最好的位置','今晚陪我喝一杯好不好']};
-const DEMO={name:'',hair:'#7a4c30',hs:0,dress:'#c23a5a',skin:'#f4d9c6'};
+const DEMO={hair:'#16161a',hs:3,dress:'#1b1b22',skin:'#f4d9c6'};
 
-let S=null,TAB='cust',UI='main',LN=null;
+let S=null,TAB='cust',UI='main';
 const Q=[];let qOpen=false;
 
 /* ---------- helpers ---------- */
 const active=()=>S.cust.filter(c=>c.status==='line'||c.status==='shimei');
 const byId=id=>S.cust.find(c=>c.id===id);
 const dim=()=>new Date(S.ym.y,S.ym.m,0).getDate();
-const say=(w,x,c)=>{S.dlg.push({w,x,c,n:1});if(S.dlg.length>40)S.dlg.shift()};
-const log=x=>{S.log.push({d:`${S.ym.m}/${S.day}`,x});if(S.log.length>240)S.log.shift()};
+const calD=d=>cl(Math.round((d||S.day)*dim()/NIGHTS),1,dim());
+const say=(w,x,c)=>{S.dlg.push({w,x,c});if(S.dlg.length>40)S.dlg.shift()};
+const log=x=>{S.log.push({d:`${S.ym.m}/${calD()}`,x});if(S.log.length>240)S.log.shift()};
 const myRank=()=>1+S.hosts.filter(h=>h.s>S.sales).length;
 const C=t=>t.tmp||byId(t.cid);
 const sub=t=>BASE+t.items.reduce((a,id)=>a+M(id).p,0);
 const remain=t=>t.budget-sub(t)*(1+TAX);
-function eventName(d){d=d||S.day;if(S.ym.k===1&&d===S.bday)return S.name+' 生誕祭';const e=EV[S.ym.m];return e&&e[0]===d?e[1]:''}
+const pv=(c,t,k)=>t&&t.lucky===k?1:c.prefs[k];
+const hl=()=>{if(S.night)S.night.hl=1};
+function eventName(d){d=d||S.day;if(S.ym.k===1&&d===S.bday)return S.name+' 生誕祭';const e=EV[S.ym.m];return e&&cl(Math.round(e[0]*NIGHTS/dim()),1,NIGHTS)===d?e[1]:''}
 const isBday=()=>S.ym.k===1&&S.day===S.bday;
 function save(){try{if(S)localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===1?s:null}catch(e){return null}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.v===2?s:null}catch(e){return null}}
 
-function genC(){
-  let x=R()*100,j=JOBS[0];for(const k of JOBS){x-=k.p;if(x<0){j=k;break}}
-  const like=[j.t];like.push(pick(P.filter(k=>k!==j.t)));
-  const dis=pick(P.filter(k=>!like.includes(k)));
+function genC(o){
+  o=o||{};
+  const q=o.q!==undefined?o.q:(R()<.55?pick(Object.keys(QK)):''),qd=q?QK[q]:null;
+  let j=JOBS[0];
+  if(o.job)j=JOBS.find(x=>x.n===o.job);else if(qd&&qd.job){const jn=pick(qd.job);j=JOBS.find(x=>x.n===jn)}else{let x=R()*100;for(const k of JOBS){x-=k.p;if(x<0){j=k;break}}}
+  const like=[j.t];if(qd&&qd.like&&!like.includes(qd.like))like.push(qd.like);else like.push(pick(P.filter(k=>k!==j.t&&!(qd&&qd.dis===k))));
+  const dis=qd&&qd.dis?qd.dis:pick(P.filter(k=>!like.includes(k)));
   const prefs={};P.forEach(k=>prefs[k]=like.includes(k)?1:k===dis?-1:0);
   const used=new Set(S.cust.map(c=>c.name));let nm=pick(NAMES),g=0;while(used.has(nm)&&g++<30)nm=pick(NAMES);
-  const w=ri(j.w[0],j.w[1])*1000;
-  return{id:S.nid++,name:nm,age:ri(j.a[0],j.a[1]),job:j.n,wallet:w,left:w,spent:0,mspent:0,fav:20,dep:ri(0,15),trust:0,prefs,known:{},hair:pick(HAIR),hs:ri(0,2),dress:pick(DRESS),skin:pick(SKIN),status:'first',visits:0,last:-9,contact:S.day,bday:R()<.2?ri(2,28):0,flag:'',note:'',hint:pick(HINT[pick(like)])};
+  const w=ri(j.w[0],j.w[1])*1000*(q==='fuga'?1.5:1),hk=qd&&qd.like?qd.like:pick(like);
+  const c={id:S.nid++,name:nm,age:ri(j.a[0],j.a[1]),job:j.n,q,wallet:w,left:w,spent:0,mspent:0,fav:20,dep:ri(0,15)+(q==='jirai'?15:0),trust:0,prefs,known:{},hair:pick(HAIR),hs:ri(0,2),dress:pick(DRESS),skin:pick(SKIN),status:'first',visits:0,last:-9,contact:S.day,bday:R()<.2?ri(2,NIGHTS):0,flag:'',note:'',hk,jt:j.t,hint:qd?qd.d:pick(HINT[hk])};
+  if(q==='jirai'){c.hair='#16161a';c.hs=3;c.dress=pick(['#1b1b22','#f4a6c0'])}
+  if(q==='fuga')c.dress=pick(['#b8893e','#0f0f12','#6d4aa8']);
+  return c;
 }
 function visitP(c){
   if(c.left<12000)return 0;
-  let p=(c.status==='shimei'?.1:.05)+c.fav/420+c.dep/600;
+  if(c.q==='arashi')return .02;
+  let p=(c.status==='shimei'?.17:.1)+c.fav/400+c.dep/500;
   const l=S.lineToday[c.id];
   if(l==='daily')p+=.08;if(l==='iro')p+=c.prefs.iro<0?0:.2;if(l==='invite')p+=.08;if(l==='invite+')p+=.45;
   if(c.bday===S.day)p+=.3;if(eventName())p+=.28;
-  if(c.last===S.day-1&&c.dep<60)p*=.4;
+  if(c.last===S.day-1&&c.dep<60)p*=.5;
   if(S.rain)p*=.7;
-  return cl(p,0,.93);
+  return cl(p,0,.95);
 }
 function budget(c,type){
-  let b=c.left*(.16+c.dep/250)*(.7+R()*.6);
-  if(type==='douhan')b*=1.25;if(c.bday===S.day)b*=1.8;if(eventName())b*=1.6;
+  let b=c.left*(.24+c.dep/200)*(.7+R()*.6);
+  if(c.q==='fuga')b*=2.2;if(type==='douhan')b*=1.25;if(c.bday===S.day)b*=1.8;if(eventName())b*=1.6;
   return Math.min(c.left,Math.max(b,BASE*(1+TAX)));
 }
 
 /* ---------- modal queue ---------- */
-function modal(t,body,opts){Q.push({t,body,opts:opts||[{t:'好的'}]});if(!qOpen)nextModal()}
+function modal(t,body,opts){hl();Q.push({t,body,opts:opts||[{t:'好的'}]});if(!qOpen)nextModal()}
 function nextModal(){
   const o=$('#ov'),m=Q.shift();
   if(!m){o.hidden=true;qOpen=false;if(S&&S.phase!=='title')render();return}
@@ -303,23 +339,24 @@ function nextModal(){
   o.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const f=m.opts[+b.dataset.i].f;if(f)f();save();render();nextModal()};
   const fb=o.querySelector('button');if(fb)fb.focus();
 }
-function callFx(m){
-  const o=$('#call');
-  const ls=m.tw?['シャンパンタワー 入りまーす！！','せーの！ 姫に感謝の—— 乾杯！！']:pick([['はーい！ 素敵な姫から','素敵なシャンパン いただきましたー！'],['飲んで 飲んで 飲んで！','姫の今夜に カンパーイ！'],['ありがとうございまーす！','今宵も最高の夜にしまーす！']]);
-  o.innerHTML=`<div class="cw"><small>${esc(m.n)}</small><p>${ls[0]}</p><p>${ls[1]}</p><span class="sub">全店男公关围到卓边，轮流拿麦克风喊call。点击继续</span></div>`+Array.from({length:24},()=>`<i style="left:${(R()*100).toFixed(1)}%;animation-delay:${(R()*1.2).toFixed(2)}s;width:${(4+R()*9).toFixed(0)}px;height:${(4+R()*9).toFixed(0)}px"></i>`).join('');
-  o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},2800);o.onclick=()=>{o.hidden=true};
+function callFx(m,c){
+  hl();const o=$('#call');
+  const ls=m.tw?['シャンパンタワー 入りまーす！！','せーの！ 姫に感謝の—— 乾杯！！']:pick([['はーい！ 素敵な姫から','素敵なシャンパン いただきましたー！'],['飲んで 飲んで 飲んで！','姫の今夜に カンパーイ！'],['ありがとうございまーす！','今宵も最高の夜にしまーす！'],['姫が！ 姫が！','世界で一番 かわいいー！']]);
+  o.innerHTML=`<div class="cw"><small>${esc(c?c.name+' · ':'')}${esc(m.n)}</small><p>${ls[0]}</p><p>${ls[1]}</p><span class="sub">全店男公关围到卓边，轮流拿麦克风喊call。点击继续</span></div>`+Array.from({length:24},()=>`<i style="left:${(R()*100).toFixed(1)}%;animation-delay:${(R()*1.2).toFixed(2)}s;width:${(4+R()*9).toFixed(0)}px;height:${(4+R()*9).toFixed(0)}px"></i>`).join('');
+  o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>{o.hidden=true},2600);o.onclick=()=>{o.hidden=true};
 }
 
 /* ---------- scene ---------- */
 function defs(p){return`<defs><linearGradient id="${p}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34101a"/><stop offset="1" stop-color="#0e0306"/></linearGradient><linearGradient id="${p}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c2137"/><stop offset="1" stop-color="#3a0914"/></linearGradient><linearGradient id="${p}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e0a8"/><stop offset="1" stop-color="#9c7032"/></linearGradient><linearGradient id="${p}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></linearGradient><radialGradient id="${p}b" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#cfc6d8"/><stop offset="1" stop-color="#5a5068"/></radialGradient><linearGradient id="${p}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1d4a"/><stop offset=".55" stop-color="#c2506a"/><stop offset="1" stop-color="#f6a66e"/></linearGradient><pattern id="${p}d" width="46" height="46" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="46" height="46" fill="none" stroke="#e8c57f" stroke-opacity=".12"/></pattern></defs>`}
 function girl(x,c){
   const h=c.hair,k=c.skin,d=c.dress;
-  const back=c.hs===0?`<path d="M-48 180Q-54 112 0 108Q54 112 48 180L56 300Q0 316-56 300Z" fill="${h}"/>`:c.hs===1?`<path d="M-48 180Q-52 112 0 108Q52 112 48 180L50 236Q0 246-50 236Z" fill="${h}"/>`:`<circle cx="0" cy="104" r="22" fill="${h}"/><path d="M-44 182Q-50 116 0 112Q50 116 44 182Z" fill="${h}"/>`;
-  const side=c.hs===0?`<path d="M-36 176Q-42 228-30 266H-20Q-30 222-26 178Z" fill="${h}"/><path d="M36 176Q42 228 30 266H20Q30 222 26 178Z" fill="${h}"/>`:'';
-  return`<g transform="translate(${x} 0)">${back}<path d="M-74 340Q-76 266-32 252H32Q76 266 74 340Z" fill="${d}"/><path d="M0 252H32Q76 266 74 340H0Z" fill="#000" opacity=".18"/><rect x="-10" y="212" width="20" height="44" fill="${k}"/><path d="M-24 252L0 282L24 252Z" fill="${k}"/><ellipse cx="0" cy="182" rx="33" ry="38" fill="${k}"/><path d="M0 144Q33 146 33 182Q33 214 0 220Z" fill="#000" opacity=".06"/><path d="M-36 180Q-38 140 0 140Q38 140 36 180Q26 160 6 160Q-2 170-16 164Q-26 166-36 180Z" fill="${h}"/>${side}<ellipse cx="-12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><ellipse cx="12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><circle cx="-11" cy="186.5" r="1.1" fill="#fff"/><circle cx="13" cy="186.5" r="1.1" fill="#fff"/><ellipse cx="-20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity=".35"/><ellipse cx="20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity=".35"/><path d="M-6 207Q0 211 6 207" stroke="#c2405e" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-33" cy="198" r="3" fill="#e8c57f"/><circle cx="33" cy="198" r="3" fill="#e8c57f"/></g>`;
+  const back=c.hs===0?`<path d="M-48 180Q-54 112 0 108Q54 112 48 180L56 300Q0 316-56 300Z" fill="${h}"/>`:c.hs===1?`<path d="M-48 180Q-52 112 0 108Q52 112 48 180L50 236Q0 246-50 236Z" fill="${h}"/>`:c.hs===3?`<ellipse cx="-60" cy="214" rx="15" ry="62" fill="${h}"/><ellipse cx="60" cy="214" rx="15" ry="62" fill="${h}"/><path d="M-46 182Q-50 114 0 110Q50 114 46 182Z" fill="${h}"/>`:`<circle cx="0" cy="104" r="22" fill="${h}"/><path d="M-44 182Q-50 116 0 112Q50 116 44 182Z" fill="${h}"/>`;
+  const side=c.hs===0?`<path d="M-36 176Q-42 228-30 266H-20Q-30 222-26 178Z" fill="${h}"/><path d="M36 176Q42 228 30 266H20Q30 222 26 178Z" fill="${h}"/>`:c.hs===3?`<path d="M-56 146l-12-10 4 18zM56 146l12-10-4 18z" fill="#ff7396"/><circle cx="-54" cy="148" r="6" fill="#ff7396"/><circle cx="54" cy="148" r="6" fill="#ff7396"/>`:'';
+  return`<g transform="translate(${x} 0)">${back}<path d="M-74 340Q-76 266-32 252H32Q76 266 74 340Z" fill="${d}"/><path d="M0 252H32Q76 266 74 340H0Z" fill="#000" opacity=".18"/><rect x="-10" y="212" width="20" height="44" fill="${k}"/><path d="M-24 252L0 282L24 252Z" fill="${k}"/><ellipse cx="0" cy="182" rx="33" ry="38" fill="${k}"/><path d="M0 144Q33 146 33 182Q33 214 0 220Z" fill="#000" opacity=".06"/><path d="M-36 180Q-38 140 0 140Q38 140 36 180Q26 160 6 160Q-2 170-16 164Q-26 166-36 180Z" fill="${h}"/>${side}<ellipse cx="-12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><ellipse cx="12" cy="188" rx="3.4" ry="4.6" fill="#2a1418"/><circle cx="-11" cy="186.5" r="1.1" fill="#fff"/><circle cx="13" cy="186.5" r="1.1" fill="#fff"/><ellipse cx="-20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity="${c.hs===3?.6:.35}"/><ellipse cx="20" cy="200" rx="7" ry="3.5" fill="#ff7f9a" opacity="${c.hs===3?.6:.35}"/><path d="M-6 207Q0 211 6 207" stroke="#c2405e" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="-33" cy="198" r="3" fill="#e8c57f"/><circle cx="33" cy="198" r="3" fill="#e8c57f"/></g>`;
 }
-function host(x,hc){
-  return`<g transform="translate(${x} 0)"><path d="M-80 340Q-82 262-34 246H34Q82 262 80 340Z" fill="#16161d"/><path d="M-20 246L0 304L20 246Z" fill="#efe9e1"/><path d="M-34 246L-6 300L-24 340H-46Z" fill="#26262f"/><path d="M34 246L6 300L24 340H46Z" fill="#26262f"/><path d="M-12 250Q0 274 12 250" stroke="#e8c57f" stroke-width="1.8" fill="none"/><path d="M0 246H34Q82 262 80 340H0Z" fill="#000" opacity=".22"/><rect x="-10" y="206" width="20" height="44" fill="#efcfb6"/><ellipse cx="0" cy="178" rx="31" ry="37" fill="#efcfb6"/><path d="M0 141Q31 143 31 178Q31 210 0 215Z" fill="#000" opacity=".06"/><path d="M-40 176Q-50 118-6 112Q34 100 46 132Q54 152 40 178Q36 152 16 146Q4 160-14 150Q-28 162-40 176Z" fill="${hc}"/><path d="M-6 112Q20 106 36 122" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/><path d="M-16 184h10M6 184h10" stroke="#2a1418" stroke-width="3.2" stroke-linecap="round"/><path d="M-7 204Q0 208 8 203" stroke="#9a4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-31" cy="192" r="2.6" fill="#dfe6ef"/></g>`;
+function host(x,hc,mush){
+  const hair=mush?`<path d="M-46 182Q-56 104 0 102Q56 104 46 182Q30 170 0 172Q-30 170-46 182Z" fill="${hc}"/>`:`<path d="M-40 176Q-50 118-6 112Q34 100 46 132Q54 152 40 178Q36 152 16 146Q4 160-14 150Q-28 162-40 176Z" fill="${hc}"/><path d="M-6 112Q20 106 36 122" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>`;
+  return`<g transform="translate(${x} 0)"><path d="M-80 340Q-82 262-34 246H34Q82 262 80 340Z" fill="#16161d"/><path d="M-20 246L0 304L20 246Z" fill="#efe9e1"/><path d="M-34 246L-6 300L-24 340H-46Z" fill="#26262f"/><path d="M34 246L6 300L24 340H46Z" fill="#26262f"/><path d="M-12 250Q0 274 12 250" stroke="#e8c57f" stroke-width="1.8" fill="none"/><path d="M0 246H34Q82 262 80 340H0Z" fill="#000" opacity=".22"/><rect x="-10" y="206" width="20" height="44" fill="#efcfb6"/><ellipse cx="0" cy="178" rx="31" ry="37" fill="#efcfb6"/><path d="M0 141Q31 143 31 178Q31 210 0 215Z" fill="#000" opacity=".06"/>${hair}<path d="M-16 184h10M6 184h10" stroke="#2a1418" stroke-width="3.2" stroke-linecap="round"/><path d="M-7 204Q0 208 8 203" stroke="#9a4a3a" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-31" cy="192" r="2.6" fill="#dfe6ef"/></g>`;
 }
 function bottle(x,m,p){
   if(m.k==='sh')return`<g transform="translate(${x} 0)"><rect x="-13" y="326" width="26" height="62" rx="4" fill="#cfe6ee" fill-opacity=".5" stroke="#fff" stroke-opacity=".45"/><rect x="-5" y="310" width="10" height="18" fill="#cfe6ee" fill-opacity=".6"/><rect x="-6" y="304" width="12" height="8" fill="#2c5aa0"/><rect x="-10" y="348" width="20" height="20" fill="#2c5aa0" opacity=".85"/></g>`;
@@ -341,18 +378,18 @@ function scene(el,o){
     g+=`<rect width="800" height="420" fill="url(#${p}w)"/><rect width="800" height="320" fill="url(#${p}d)"/>`;
     for(let i=0;i<6;i++){const a=120+i*110;g+=`<polygon points="400,60 ${a-30},420 ${a+20},420" fill="#ffe7b0" opacity="${o.dim?.025:.05}"/>`}
     g+=`<rect x="398" y="0" width="4" height="34" fill="#a97d3c"/><circle cx="400" cy="60" r="27" fill="url(#${p}b)"/>`;
-    for(let i=0;i<5;i++)g+=`<path d="M${373+i*11} 44Q${400} ${60} ${373+i*11} 78" stroke="#5a5068" stroke-opacity=".5" fill="none"/>`;
-    g+=`<g opacity=".9"><rect x="96" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/><rect x="692" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/></g>`;
+    for(let i=0;i<5;i++)g+=`<path d="M${373+i*11} 44Q400 60 ${373+i*11} 78" stroke="#5a5068" stroke-opacity=".5" fill="none"/>`;
+    g+=`<rect x="96" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/><rect x="692" y="86" width="12" height="34" rx="6" fill="#e8c57f" opacity=".35"/>`;
     g+=`<path d="M70 340V205Q70 150 132 148H668Q730 150 730 205V340Z" fill="url(#${p}v)"/>`;
     for(let r=0;r<3;r++)for(let i=0;i<12;i++){const x=110+i*52+(r%2)*26;if(x<700)g+=`<circle cx="${x}" cy="${176+r*36}" r="3" fill="#2a0610"/>`}
     g+=`<path d="M74 205Q74 154 132 152H668" stroke="#ef9aae" stroke-opacity=".35" stroke-width="3" fill="none"/>`;
     if(o.girl)g+=girl(512,o.girl);
-    if(!o.empty)g+=host(o.girl?290:400,o.hair);
+    if(!o.empty)g+=host(o.girl?290:400,o.hair,o.mush);
     g+=`<rect x="56" y="322" width="688" height="44" rx="18" fill="#6a1729"/><rect x="62" y="324" width="676" height="7" rx="4" fill="#ef9aae" opacity=".18"/>`;
     g+=`<ellipse cx="400" cy="404" rx="330" ry="28" fill="#000" opacity=".4"/><ellipse cx="400" cy="394" rx="310" ry="30" fill="url(#${p}t)" stroke="url(#${p}g)" stroke-width="3"/>`;
     const its=(o.items||[]).filter(i=>i!=='tower').slice(-10),tw=(o.items||[]).includes('tower');
     if(tw)g+=tower(400);
-    if(o.girl||o.items){g+=`<g fill="#fff" opacity=".5"><path d="M326 390h14M333 390v-20M326 340Q326 368 333 370Q340 368 340 340Z"/><path d="M460 390h14M467 390v-20M460 340Q460 368 467 370Q474 368 474 340Z"/></g>`}
+    if(o.girl||o.items)g+=`<g fill="#fff" opacity=".5"><path d="M326 390h14M333 390v-20M326 340Q326 368 333 370Q340 368 340 340Z"/><path d="M460 390h14M467 390v-20M460 340Q460 368 467 370Q474 368 474 340Z"/></g>`;
     its.forEach((id,i)=>{let x;if(tw){const s=i%2?1:-1,k=Math.floor(i/2);x=400+s*(130+k*34)}else{x=400+(i-(its.length-1)/2)*36;if(Math.abs(x-400)<60&&its.length<3)x+=x<400?-50:50}g+=bottle(x,M(id),p)});
   }
   el.innerHTML=g;
@@ -361,100 +398,122 @@ function scene(el,o){
 /* ---------- game flow ---------- */
 function newGame(name,style){
   const st=STY[style];
-  S={v:1,phase:'day',name,style,ym:{y:2026,m:12,k:1},day:1,hp:100,maxhp:100,drunk:0,peak:0,liver:0,mind:75,talk:st.talk,looks:st.looks,cash:20000,sales:0,worked:0,douhan:0,fines:0,off:0,songs:0,risk:0,bday:pick([12,14,16,18,20,22,26,28]),ap:2,hair:false,lineToday:{},douhanCid:null,rain:false,hosp:false,cust:[],hosts:HOSTS.map(([n,r])=>({n,r,s:0})),log:[],dlg:[],night:null,nid:1,history:[],ui:'main'};
-  for(let i=0;i<2;i++){const c=genC();c.status='line';c.fav=ri(28,40);c.note='入店前的体验入店时，送り指名了你。';S.cust.push(c)}
+  S={v:2,phase:'day',name,style,ym:{y:2026,m:12,k:1},day:1,hp:100,maxhp:100,drunk:0,peak:0,liver:0,mind:75,talk:st.talk,looks:st.looks,cash:20000,sales:0,worked:0,douhan:0,fines:0,off:0,songs:0,risk:0,bday:pick([4,5,6,7]),ap:2,hair:false,mush:false,viral:false,lineToday:{},douhanCid:null,rain:false,hosp:false,cust:[],hosts:HOSTS.map(([n,r])=>({n,r,s:0})),log:[],dlg:[],night:null,nid:1,history:[]};
+  const a=genC({q:'oshi',job:'キャバ嬢'});a.status='shimei';a.fav=60;a.dep=28;a.visits=1;a.wallet=a.left=900000;a.known={praise:1};a.note='体验入店那天就指名了你，说你像她以前推的偶像。';
+  const b=genC({q:'jirai',job:'ラウンジ嬢'});b.status='line';b.fav=42;b.dep=38;b.note='体验入店时送り指名了你。已经发来过 37 条LINE。';
+  const c=genC({q:'shachiku',job:'公司职员'});c.status='line';c.fav=34;c.note='体验入店时送り指名了你。';
+  S.cust.push(a,b,c);
   log(`${name}（${st.n}）入店。`);
-  modal('入店第一天',`代表 煌：「${esc(name)}是吧。从今天起你就是 CLUB ASTERISM 的人了。」<br><br>「白天发LINE、约同伴、去美容院。晚上初回要拿送り，指名的姫要照顾好。别只顾着让姫点酒——现在法律很严，色恋搞过头整个店都会完蛋。」<br><br>「${S.ym.m}月${dim()}日是締め日。你的生日是${S.ym.m}月${S.bday}日？那天就办你的生誕祭。」`,[{t:'请多指教！'}]);
+  modal('入店第一天',`代表 煌：「${esc(name)}是吧。规矩就三条——」<br><br>「一，初回要拿送り。二，姫开香槟要喊call。三，别喝死在店里。上一个这么干的新人，现在在老家种地。」<br><br>「每月营业 ${NIGHTS} 夜，最后一夜后締め。累了就按『快进』，ヘルプ会替你跑腿——名场面还得你自己上。」<br><br>「对了，你那个太客${esc(a.name)}，今晚会来。」`,[{t:'请多指教！'}]);
   startDay();
 }
 function startDay(){
-  S.phase='day';S.ap=2;S.hair=false;S.lineToday={};S.douhanCid=null;S.rain=false;S.dlg=[];S.night=null;UI='main';
+  S.phase='day';S.ap=2;S.lineTried=0;S.hair=false;S.mush=false;S.lineToday={};S.douhanCid=null;S.rain=false;S.viral=false;S.dlg=[];S.night=null;UI='main';
   say('',`下午两点，寮的上铺。手机里有 ${active().length} 个姫的LINE。`,'sys');
   if(S.ym.k===1&&S.day===1)return;
   const cr=active().find(c=>c.dep>=80&&c.left<c.wallet*.2&&!c.flag);
+  const gift=active().find(c=>c.fav>=80&&c.mspent>=150000&&!c.gift);
   if(cr){modal(`${esc(cr.name)}发来的LINE`,`「这个月又花光了……我在想，要不要换去赚得更多的那种店上班。这样就能一直来见你了。」<br><br><span class="fine">她的依存度已经很高。改正风营法禁止男公关要求顾客为付款去从事卖春或风俗工作。</span>`,[
     {t:'「别勉强自己，下个月再来也没关系」',f:()=>{cr.dep-=20;cr.fav+=5;cr.flag='protected';cr.note='你劝她别勉强。她说「谢谢你没有骗我」。';S.mind+=6;S.risk-=10;log(`劝${cr.name}不要勉强自己。`)}},
     {t:'「……你自己决定就好」（默许）',f:()=>{cr.dep+=10;cr.flag='fallen';cr.note='她换了工作。笑容变少了。';S.mind-=10;S.risk+=30;log(`默许了${cr.name}换工作。`)}}]);}
+  else if(gift){gift.gift=1;S.mind+=8;S.looks=Math.min(10,S.looks+.2);modal('姫的礼物',`${esc(gift.name)}送来一个小盒子：「平时的谢礼。」里面是一块闪闪发光的手表。<br>前辈们围过来：「这个牌子……够买一辆车了吧？」<br><span class="fine">精神 +8 · 外见 +0.2（你戴上了它）</span>`,[{t:'珍惜地戴上'}])}
   else{const r=R();
-    if(r<.12){S.hp-=6;say('','隔壁床前辈的呼噜声吵了你一上午。（体力 −6）','sys')}
-    else if(r<.22){S.mind+=5;S.talk=Math.min(10,S.talk+.1);modal('前辈的午饭','蒼前辈请你吃了牛丼：「营业的诀窍？记住每个姫说过的每一句话。还有，别把自己喝坏。」',[{t:'谢谢前辈'}])}
-    else if(r<.3)modal('妈妈的电话','妈妈打来电话：「东京的工作还顺利吗？在做什么呀？」',[{t:'「在餐厅打工啦」',f:()=>{S.mind-=3;say('','挂了电话，你盯着天花板看了很久。','sys')}},{t:'「……在牛郎店上班」',f:()=>{if(R()<.5){S.mind+=6;say('','「……身体最重要。累了就回家。」妈妈说。','sys')}else{S.mind-=8;say('','电话那头沉默了很久，然后挂断了。','sys')}}}]);
-    else if(r<.38){S.rain=true;say('','天气预报：今晚大雨。客人可能会少。','sys')}}
+    if(r<.1){S.hp-=6;say('','隔壁床前辈的呼噜声像施工现场。（体力 −6）','sys')}
+    else if(r<.2){S.viral=true;modal('你火了？',`你昨晚一气的视频被姫发到了短视频平台，标题是「新人男公关喝香槟像在喝珍珠奶茶」。播放量 48 万。<br><span class="fine">今晚初回客会变多。</span>`,[{t:'格局打开'}])}
+    else if(r<.28){S.mind+=5;S.talk=Math.min(10,S.talk+.15);modal('前辈的午饭','蒼前辈请你吃了牛丼：「营业的诀窍？记住每个姫说过的每一句话。还有，别把自己喝坏。」<br>然后他让你付了钱。',[{t:'谢谢前辈……？'}])}
+    else if(r<.35)modal('妈妈的电话','妈妈打来电话：「东京的工作还顺利吗？在做什么呀？」',[{t:'「在餐厅打工啦」',f:()=>{S.mind-=3;say('','挂了电话，你盯着天花板看了很久。','sys')}},{t:'「……在牛郎店上班」',f:()=>{if(R()<.5){S.mind+=6;say('','「……身体最重要。累了就回家。还有，看板照别修太狠。」','sys')}else{S.mind-=8;say('','电话那头沉默了很久，然后挂断了。','sys')}}}]);
+    else if(r<.42){S.rain=true;say('','天气预报：今晚大雨。客人可能会少。','sys')}
+    else if(r<.48)modal('又来了一个新人',`今天入店的新人，源氏名也叫「${esc(S.name)}」。代表看了你们俩一眼：「你，改叫${esc(S.name)}二号。」<br>他指的是你。`,[{t:'「我先来的啊！」',f:()=>{say('','据理力争之后，新人改叫了「'+S.name+'（真）」。更奇怪了。','sys');S.mind+=2}}]);
+    else if(r<.54)modal('看板拍摄','今天要重拍店门口的看板照。摄影师：「来，给我一个“俺の姫は世界一”的眼神。」',[{t:'深情凝视',f:()=>{S.looks=Math.min(10,S.looks+.3);say('','修图师加了三层滤镜。看板上的你，下巴尖得能削苹果。（外见 +0.3）','sys')}},{t:'比个耶',f:()=>{S.mind+=4;say('','代表看了照片沉默三秒：「……也行，走亲民路线。」','sys')}}]);
+  }
   for(const c of active())if(c.bday===S.day)say('',`今天是${c.name}的生日！发LINE邀约的话，她很可能来。`,'sys');
   const ev=eventName();if(ev)say('',`今晚是「${ev}」。姫们来店的意愿和预算都会上升。`,'sys');
   if(S.liver>20&&R()<.3)say('','早上刷牙时，你吐出来的泡沫有点发黄。','sys');
 }
+function lineBlast(y,silent){
+  const cs=active().filter(c=>!S.lineToday[c.id]&&(y!=='invite'||c.fav>=40)).sort((a,b)=>b.fav-a.fav).slice(0,6);
+  if(!cs.length){if(silent)return false;modal('LINE营业',y==='invite'?'现在没有好感够高、能直接邀约的姫。<br><span class="fine">好感 40 以上才适合邀约。先发日常或色恋吧。</span>':'今天已经联系过所有人了。');return false}
+  const msgs=[];cs.forEach(c=>sendLine(c,y,msgs));S.ap--;
+  log(`LINE营业（${{daily:'日常',iro:'色恋',invite:'邀约'}[y]}）：发给 ${cs.length} 人。`);
+  modal(`LINE营业 · ${{daily:'日常群发',iro:'色恋连发',invite:'精准邀约'}[y]}`,`<div class="chat">${msgs.map(m=>`<div class="msg ${m.me?'me':''}"><i>${esc(m.w)}</i><br><p>${esc(m.x)}</p></div>`).join('')}</div>`,[{t:'收起手机'}]);
+  return true;
+}
+function sendLine(c,y,out){
+  c.contact=S.day;S.lineToday[c.id]=y;
+  out.push({me:1,w:'你 → '+c.name,x:pick(LM[y])});
+  const rp=x=>out.push({w:c.name,x});
+  if(c.q==='arashi')return rp('（已读未回）');
+  if(c.q==='jirai'){c.fav+=3;c.dep+=y==='iro'?8:3;['在吗','在吗？','为什么三分钟没回我','……没事了','（撤回了一条消息）'].forEach(rp);if(y==='invite'&&c.left>=12000)S.lineToday[c.id]='invite+';return}
+  if(c.fav<20&&R()<.5)return rp('（已读，3小时后）嗯');
+  if(y==='daily'){c.fav+=2;rp(c.fav>=50?pick(['哈哈哈 想看照片！','你也是，别感冒了','（贴图：猫猫点头.gif）','尊嘟假嘟？今天这么早起','家人们谁懂啊，男公关给我发早安了']):pick(['嗯','谢谢','你是不是群发的？我看到标点都一样']))}
+  else if(y==='iro'){if(c.prefs.iro<0){c.fav-=3;c.known.iro=-1;rp(pick(['营业辛苦了w','这条是不是复制粘贴的','退！退！退！']))}else if(c.fav>=45){c.fav+=3;c.dep+=5;rp(pick(['……笨蛋，我也是','别这样说，我会当真的','破防了','今天工资到账，你等着']))}else{c.fav+=1;c.dep+=3;rp('真会说话呢')}if(c.dep>60)S.risk+=.5}
+  else{if(c.left<12000)rp('这个月真的没钱了……对不起');else if(c.fav>=50){rp(pick(['去！等我','今晚爆金币！','我妈问我为什么一个月花这么多在“餐饮”上……算了，去！']));S.lineToday[c.id]='invite+'}else{if(c.fav<35)c.fav-=2;rp(pick(['看情况吧～','这周有点忙','你只有缺业绩的时候才找我是吧']))}}
+}
 function dayAct(a){
   if(a==='go')return startNight();
-  if(a==='off'){if(S.off>=4)return;S.off++;S.hp=Math.min(S.maxhp,S.hp+30);S.mind+=15;active().forEach(c=>c.fav-=1);log('公休日。睡到自然醒，去了趟钱汤。');return nextDay()}
+  if(a==='auto'){
+    while(S.ap>0){
+      if(S.hp<45){dayAct('sleep');continue}
+      if(!Object.keys(S.lineToday).length&&!S.lineTried){S.lineTried=1;if(lineBlast(active().some(c=>c.fav>=50&&c.left>=12000)?'invite':'daily',true))continue}
+      const dc=!S.douhanCid&&active().filter(c=>c.fav>=30&&c.left>=30000).sort((a,b)=>b.fav-a.fav)[0];
+      if(dc&&S.douhan<3){S.ap--;tryDouhan(dc);continue}
+      dayAct(S.cash>=3500?'hair':'train');
+    }
+    return startNight();
+  }
+  if(a==='off'){if(S.off>=2)return;S.off++;S.hp=Math.min(S.maxhp,S.hp+30);S.mind+=15;active().forEach(c=>c.fav-=1);log('公休日。睡到自然醒，去了趟钱汤。');return nextDay()}
   if(S.ap<=0)return;
-  if(a==='line')return openLine();
+  if(a==='ld'||a==='li'||a==='lv')return lineBlast({ld:'daily',li:'iro',lv:'invite'}[a]);
   if(a==='douhan')return openDouhan();
   if(a==='sleep'){S.hp=Math.min(S.maxhp,S.hp+35);S.mind+=3;say('','你拉上遮光窗帘，一直睡到傍晚。（体力 +35）','sys')}
-  else if(a==='hair'){S.cash-=3500;S.hair=true;say('','美容院的小哥用了半罐定型喷雾，吹出完美的盛り髪。（今晚外见加成）','sys')}
-  else if(a==='gym'){S.looks=Math.min(10,S.looks+.25*(10-S.looks)/6);S.hp-=8;S.mind+=4;say('','在24小时健身房练了一小时。镜子里的腹肌好像清晰了一点。（外见↑）','sys')}
-  else if(a==='study'){S.talk=Math.min(10,S.talk+.3*(10-S.talk)/5);S.mind-=1;say('','你反复看前辈们的营业视频，抄下了十几个接话的套路。（话术↑）','sys')}
+  else if(a==='hair'){S.cash-=3500;S.hair=true;if(R()<.12){S.mush=true;say('','美容院小哥手一滑，把你吹成了蘑菇头。今晚外见下降……但讲笑话会特别有效果。','sys')}else say('','美容院小哥用了半罐定型喷雾，吹出完美的盛り髪。（今晚初回更容易赢）','sys')}
+  else if(a==='train'){S.talk=Math.min(10,S.talk+.22*(10-S.talk)/5);S.looks=Math.min(10,S.looks+.15*(10-S.looks)/6);S.hp-=6;say('','上午健身，下午刷前辈的营业视频，抄下十几个接话套路。（话术、外见↑）','sys')}
   S.ap--;
 }
-function openLine(){LN={sent:0,msgs:[]};qOpen=true;drawLine()}
-function drawLine(){
-  const o=$('#ov'),cs=active().sort((a,b)=>b.fav-a.fav);o.hidden=false;const full=LN.sent>=4;
-  o.innerHTML=`<div class="box"><h3>LINE营业<small>今天还能发 ${4-LN.sent} 条</small></h3><div class="chat" id="chat">${LN.msgs.map(m=>`<div class="msg ${m.me?'me':''}"><i>${esc(m.w)}</i><br><p>${esc(m.x)}</p></div>`).join('')||'<p class="fine">选一个姫和消息的风格。每人每天一条。<br>日常：安全地维持关系。色恋：好感、依存上升，来店意愿高，但对讨厌色恋的人是反效果。邀约：好感够高才管用。</p>'}</div>
-  <div>${cs.map(c=>`<div class="lr"><span><b>${esc(c.name)}</b> <small>好感 ${Math.round(c.fav)} · ${c.status==='shimei'?'本指名':'LINE'}</small></span>${S.lineToday[c.id]?'<em>今天已联系</em>':`<button class="b s" data-c="${c.id}" data-y="daily" ${full?'disabled':''}>日常</button><button class="b s hot" data-c="${c.id}" data-y="iro" ${full?'disabled':''}>色恋</button><button class="b s" data-c="${c.id}" data-y="invite" ${full?'disabled':''}>邀约</button>`}</div>`).join('')||'<p class="fine">还没有能联系的姫。先在初回里赢得送り指名吧。</p>'}</div>
-  <div class="ob"><button class="b pri" data-done="1">${LN.sent?'发完了（消耗1行动点）':'关闭'}</button></div></div>`;
-  const ch=$('#chat');if(ch)ch.scrollTop=ch.scrollHeight;
-  o.onclick=e=>{
-    if(e.target.closest('[data-done]')){o.hidden=true;qOpen=false;if(LN.sent){S.ap--;log(`LINE营业：发了${LN.sent}条。`)}save();render();nextModal();return}
-    const b=e.target.closest('[data-c]');if(!b||LN.sent>=4)return;sendLine(byId(+b.dataset.c),b.dataset.y);drawLine();
-  };
-}
-function sendLine(c,y){
-  LN.sent++;c.contact=S.day;S.lineToday[c.id]=y;
-  LN.msgs.push({me:1,w:S.name,x:pick(LM[y])});
-  let r;
-  if(c.fav<20&&R()<.5)r='（已读未回）';
-  else if(y==='daily'){c.fav+=2;r=c.fav>=50?pick(['哈哈哈 想看照片！','你也是，别感冒了','嗯嗯～今天也加油']):pick(['嗯','谢谢','（贴图）'])}
-  else if(y==='iro'){if(c.prefs.iro<0){c.fav-=3;r='营业辛苦了w';c.known.iro=-1}else if(c.fav>=45){c.fav+=3;c.dep+=5;r=pick(['……笨蛋，我也是','真的吗？我今天去看你好不好','别这样说，我会当真的'])}else{c.fav+=1;c.dep+=3;r='真会说话呢'}if(c.dep>60)S.risk+=.5}
-  else{if(c.left<12000)r='这个月真的没钱了……对不起';else if(c.fav>=50){r=pick(['去！等我','嗯，晚点见','好呀，给我留位置'])+'';S.lineToday[c.id]='invite+'}else{if(c.fav<35)c.fav-=2;r=pick(['看情况吧～','这周有点忙','嗯……再说'])}}
-  LN.msgs.push({w:c.name,x:r});
+function tryDouhan(c){
+  c.contact=S.day;
+  if(R()<cl(c.fav/100+.25,0,.95)){S.douhanCid=c.id;S.douhan++;c.fav+=5;S.hp-=5;say('',`和${c.name}在西新宿吃了烧肉。${c.q==='sake'?'她一个人喝了八杯生啤。':c.q==='fuga'?'她说「这家店我入股了」。':'她说「今天一起进店吧」。'}`,'sys');log(`和${c.name}同伴。`)}
+  else say(c.name,pick(['「今天约了朋友……下次吧！」','「今天要加班，社畜没有人权。」','「今天水逆，不宜出门。」']),'her');
 }
 function openDouhan(){
   if(S.douhanCid)return modal('约同伴','今晚已经约好同伴了。');
   const cs=active().filter(c=>c.fav>=30&&c.left>=30000).sort((a,b)=>b.fav-a.fav).slice(0,6);
   if(!cs.length)return modal('约同伴','现在还没有能约出来吃饭的姫。<br><span class="fine">需要好感30以上、这个月还有余裕的姫。</span>');
-  modal('约同伴',`开店前和姫一起吃饭，再一起进店。她一定会来，预算也更宽。本店同伴ノルマ：每月2次（本月 ${S.douhan} 次）。`,cs.map(c=>({t:`约 ${esc(c.name)}（好感 ${Math.round(c.fav)}）`,f:()=>{S.ap--;c.contact=S.day;
-    if(R()<cl(c.fav/100+.2,0,.95)){S.douhanCid=c.id;S.douhan++;c.fav+=5;S.hp-=5;say('',`和${c.name}在西新宿吃了烧肉。她说「今天一起进店吧」。`,'sys');log(`和${c.name}同伴。`)}
-    else say(c.name,'「今天约了朋友……下次吧！」','her')}})).concat([{t:'算了'}]));
+  modal('约同伴',`开店前和姫一起吃饭，再一起进店。她一定会来，预算也更宽。本店同伴ノルマ：每月2次（本月 ${S.douhan} 次）。`,cs.map(c=>({t:`约 ${esc(c.name)}${c.q?'【'+QK[c.q].n+'】':''}（好感 ${Math.round(c.fav)}）`,f:()=>{S.ap--;tryDouhan(c)}})).concat([{t:'算了'}]));
 }
 function startNight(){
-  const n={turn:0,tables:[],sel:0,arr:[],sales:0,fw:0,fc:0,sc:0,ev:0,kab:0,wl:0,tid:1,res:[],visited:[]};
+  const n={turn:0,tables:[],sel:0,arr:[],sales:0,fw:0,fc:0,sc:0,ev:0,kab:0,wl:0,tid:1,res:[],visited:[],hl:0};
   S.night=n;S.phase='night';S.worked++;S.dlg=[];UI='main';
   const ev=eventName();
   say('',`20:00 开店。${ev?`今晚是「${ev}」！店里挂满了气球。`:''}内勤：「今天也拜托了！」`,'sys');
-  if(S.risk>=70&&R()<.45){S.fines+=50000;S.risk-=25;S.mind-=10;modal('警察立入检查','新宿署的警察突然进店，翻看了伝票和顾客名单。<br>店铺被口头指导。代表煌把你叫到后台：「你的姫的家人报了警。罚金五万，从工资里扣。下次就没有下次了。」',[{t:'……对不起'}])}
+  if(S.risk>=70&&R()<.45){S.fines+=50000;S.risk-=25;S.mind-=10;modal('警察立入检查','新宿署的警察突然进店，翻看了伝票和顾客名单。<br>店铺被口头指导。代表把你叫到后台：「你的姫的家人报了警。罚金五万，从工资里扣。下次就没有下次了。」',[{t:'……对不起'}])}
+  const first=S.ym.k===1&&S.day<=2;
   for(const c of active()){
     if(S.douhanCid===c.id){n.arr.push({cid:c.id,turn:0,type:'douhan'});continue}
-    if(R()<visitP(c))n.arr.push({cid:c.id,turn:ri(0,7),type:c.status==='shimei'?'shimei':'again'});
+    if((first&&(S.day===1?c.q==='oshi':c.q==='jirai'||c.q==='oshi'))||R()<visitP(c))n.arr.push({cid:c.id,turn:first?ri(0,1):ri(0,4),type:c.status==='shimei'?'shimei':'again'});
   }
   if(S.hp<25)say('','镜子里的你脸色发青。今晚得悠着点。','sys');
-  arrive();
+  arrive(true);
 }
 function addTable(c,type){
   const n=S.night,b=budget(c,type);if(b<BASE*(1+TAX)||c.left<BASE*(1+TAX))return;
-  const t={id:n.tid++,type,cid:c.id,sat:cl(48+c.fav/5+(type==='douhan'?10:0),0,100),left:ri(4,7),budget:b,items:[],away:0,iro:0,seen:0,used:{}};
-  n.tables.push(t);n.sc++;n.visited.push(c.id);c.contact=S.day;
+  const t={id:n.tid++,type,cid:c.id,sat:cl(48+c.fav/5+(type==='douhan'?10:0),0,100),left:ri(3,5),budget:b,items:[],away:0,iro:0,seen:0,used:{},lucky:c.q==='uranai'?pick(P):''};
+  n.tables.push(t);n.sc++;n.visited.push(c.id);c.contact=S.day;hl();
   say('',type==='douhan'?`你和${c.name}一起进店（同伴）。`:`${c.name}来店了！${type==='again'?'（第二次来店——本指名你）':'（本指名）'}`,'sys');
+  if(c.q)say(c.name,t.lucky?`「今天的幸运话题是『${PN[t.lucky]}』，占卜说的。」`:pick(QL[c.q]),'her');
   if(!cur())n.sel=t.id;
 }
-function arrive(){
+function arrive(force){
   const n=S.night;
   for(const a of n.arr.filter(a=>!a.done&&a.turn<=n.turn)){a.done=1;const c=byId(a.cid);if(c&&c.status!=='lost'&&!n.tables.some(t=>t.cid===c.id))addTable(c,a.type)}
   const fa=n.tables.filter(t=>!t.done&&t.type==='first').length;
-  if(n.turn<=8&&fa<2&&R()<(isBday()?.2:.38)){
-    const c=genC(),t={id:n.tid++,type:'first',tmp:c,sat:50,score:0,seen:0,left:2,items:[],away:0,used:{}};
+  if(n.turn<TURNS-1&&fa<2&&(force||R()<(isBday()?.25:S.viral?.75:.45))){
+    const c=genC(),t={id:n.tid++,type:'first',tmp:c,sat:50,score:0,seen:0,left:2,items:[],away:0,used:{},lucky:c.q==='uranai'?pick(P):''};
     n.tables.push(t);n.fc++;
-    say('',`初回客：${c.name}（${c.age}岁·${c.job}）。轮到你坐她那桌了。`,'sys');
-    if(R()<.05){c.minor=true;modal('内勤的耳语',`「${esc(c.name)}那位初回……看起来有点小。登记写${c.age}岁，但还没看证件。」<br><span class="fine">日本未满20岁禁止饮酒，让未成年人饮酒的店会被处分。</span>`,[{t:'请内勤确认身份证',f:()=>{t.done=true;S.mind+=1;say('','证件显示她只有19岁。内勤礼貌地请她离开了。','sys')}},{t:'算了，别多事',f:()=>{S.risk+=35;say('','你装作没听到。','sys')}}])}
+    say('',`初回客：${c.name}（${c.age}岁·${c.job}${c.q?' · '+QK[c.q].n:''}）。轮到你坐她那桌了。`,'sys');
+    const r=R();
+    if(r<.05){c.minor=true;modal('内勤的耳语',`「${esc(c.name)}那位初回……看起来有点小。登记写${c.age}岁，但还没看证件。」<br><span class="fine">日本未满20岁禁止饮酒，让未成年人饮酒的店会被处分。</span>`,[{t:'请内勤确认身份证',f:()=>{t.done=true;S.mind+=1;say('','证件显示她只有19岁。内勤礼貌地请她离开了。','sys')}},{t:'算了，别多事',f:()=>{S.risk+=35;say('','你装作没听到。','sys')}}])}
+    else if(r<.13&&!n.pane){n.pane=1;modal('パネマジ',`${esc(c.name)}盯着你看了三秒：「……你本人跟门口看板上不太一样？」<br><span class="fine">看板照修得太狠，业界俗称「パネマジ」（看板魔法）。</span>`,[{t:'「那是我在平行世界的样子。」',f:()=>{t.score+=18;t.seen=1;say(c.name,'「哈哈哈哈什么鬼！」','her')}},{t:'「光线问题。」',f:()=>{t.score-=8;say(c.name,'「……嗯。」她又看了一眼看板。','her')}}])}
     if(!cur())n.sel=t.id;
   }
 }
@@ -464,9 +523,11 @@ function finish(t){
   const n=S.night,c=C(t);t.done=true;if(!c)return;
   if(t.type==='first'){
     if(!t.seen){say('',`${c.name}的初回时间结束了，你没坐到她那桌。`,'sys');n.res.push({n:c.name,ty:'first',won:0});return}
-    const ch=t.score+S.looks*3+(S.hair?8:0)+R()*30,won=ch>=62&&!c.minor;
+    const ch=t.score+S.looks*3+(S.hair?8:0)-(S.mush?8:0)+(c.q==='arashi'?20:0)+R()*30,won=ch>=62&&!c.minor;
     n.res.push({n:c.name,ty:'first',won});
-    if(won){c.status='line';c.fav=cl(22+t.score/4,15,60);c.contact=S.day;c.note=`${S.ym.m}/${S.day} 初回，送り指名了你。`;S.cust.push(c);n.fw++;S.mind+=2;say('',`送り指名——${c.name}选了你！在电梯前交换了LINE。`,'sys');log(`初回 ${c.name}（${c.job}）送り指名了你。`)}
+    if(won){c.status='line';c.fav=cl(22+t.score/4,15,60);c.contact=S.day;c.note=`${S.ym.m}/${calD()} 初回，送り指名了你。`;S.cust.push(c);n.fw++;S.mind+=2;hl();
+      say('',`送り指名——${c.name}选了你！在电梯前交换了LINE。`,'sys');log(`初回 ${c.name}（${c.job}${c.q?'·'+QK[c.q].n:''}）送り指名了你。`);
+      if(c.q==='arashi'){c.note='有名的初回荒らし。交换完LINE，在电梯里就把你静音了。';say('','内勤小声：「……那位是有名的初回荒らし，专门轮着各家店喝便宜的初回酒。别指望了。」','sys')}}
     else{S.mind-=1;say('',`${c.name}的送り选了${pick(S.hosts).n}。`,'sys')}
     return;
   }
@@ -480,52 +541,84 @@ function finish(t){
 }
 function addItem(t,c,id){
   const m=M(id);t.items.push(id);t.sat+=m.call?8:3;S.drunk+=m.tw?20:m.call?10:5;
-  if(m.call){callFx(m);S.mind+=m.tw?14:3}
+  if(m.call){callFx(m,c);S.mind+=m.tw?14:3;if(c.q==='oshi'){t.sat+=5;say(c.name,'「担当しか勝たん！！」她举起了手机闪光灯。','her')}}
   if(t.iro&&c.dep>=60&&m.p>=50000)S.risk+=m.p>=200000?8:4;
   if(m.p>=100000)log(`${c.name}开了${m.n}。`);
 }
 function doTalk(t,c,k){
-  const v=c.prefs[k],rep=t.used[k]||0;t.used[k]=rep+1;
-  const e=(v>0?16:v<0?-11:5)+(S.talk-5)*1.5+(STY[S.style].bonus.includes(k)?5:0)-(S.drunk>60?(S.drunk-60)/5:0)-rep*6;
+  const v=pv(c,t,k),rep=t.used[k]||0;t.used[k]=rep+1;
+  const e=(v>0?16:v<0?-11:5)+(S.talk-5)*1.5+(STY[S.style].bonus.includes(k)?5:0)+(S.mush&&k==='joke'?8:0)-(S.drunk>60?(S.drunk-60)/5:0)-rep*6;
   say(S.name,pick(L[k].s),'me');
-  say(c.name,rep>=2&&v>=0?'「又是这个话题？」':pick(v>0?L[k].y:v<0?L[k].n:L[k].m),'her');
-  c.known[k]=v;
+  say(c.name,rep>=2&&v>=0?'「又是这个话题？你是复读机吗？」':pick(v>0?L[k].y:v<0?L[k].n:L[k].m),'her');
+  if(c.q==='tsukkomi'&&R()<.5)say(c.name,pick(QL.tsukkomi),'her');
+  if(c.q==='uranai'&&t.lucky===k&&rep===0)say(c.name,'「对对对！就是这个！占卜果然准！」','her');
+  if(!t.lucky||t.lucky!==k)c.known[k]=c.prefs[k];
   if(t.type==='first')t.score+=e*1.6;else{t.sat+=e;c.fav+=v>0?2:v<0?-2:.5}
-  if(k==='iro'&&v>=0){c.dep+=t.type==='first'?3:6;t.iro=1;if(c.dep>60)S.risk+=1.5}
+  if(k==='iro'&&v>=0){c.dep+=(t.type==='first'?3:6)*(c.q==='jirai'?2:1);t.iro=1;if(c.dep>60)S.risk+=1.5}
   S.drunk+=3;
 }
 function doOrder(t,c,id){
   const m=M(id),cost=m.p*(1+TAX),rem=remain(t);
   say(S.name,m.call?pick([`「今晚想为你开一瓶${m.n}。」`,`「要不要来点特别的？${m.n}怎么样？」`]):`「再开一瓶${m.n}吧？」`,'me');
-  if(m.tw&&(c.fav<75||t.sat<70)){say(c.name,'「塔？……我们还没到那个程度吧。」','her');t.sat-=6;S.mind-=2;return}
+  if(m.tw&&(c.fav<75||t.sat<70)){say(c.name,c.q==='fuga'?'「塔？再让我开心一点再说。」':'「塔？……我们还没到那个程度吧。」','her');t.sat-=6;S.mind-=2;return}
   if(cost>rem){say(c.name,pick(REFM),'her');t.sat-=4;S.mind-=1;return}
-  const p=.3+t.sat/160+c.fav/300+c.dep/300-(cost/Math.max(rem,1))*.55+(t.iro&&c.dep>=50?.1:0);
-  if(R()<cl(p,.05,.95)){say(c.name,pick(ACC),'her');addItem(t,c,id)}
+  const p=.3+t.sat/160+c.fav/300+c.dep/300-(cost/Math.max(rem,1))*.55+(t.iro&&c.dep>=50?.1:0)+(c.q==='fuga'?.15:0);
+  if(R()<cl(p,.05,.95)){say(c.name,c.q==='fuga'?QL.fuga[0]:pick(ACC),'her');addItem(t,c,id)}
   else{say(c.name,pick(REFD),'her');t.sat-=7;S.mind-=2}
 }
 function doOma(t,c){
   const rem=remain(t);let id=null;
   say(S.name,'「今晚想喝什么？你决定就好。」','me');
-  if(rem>=50000*1.4&&R()<t.sat/130)id=rem>=100000*1.4&&R()<.35?'dom':'moet';
+  if(rem>=50000*1.4&&R()<t.sat/120)id=rem>=100000*1.4&&R()<.35?'dom':'moet';
   else if(rem>=8000*1.4&&R()<.75)id='kyo';
   if(!id){say(c.name,'「今天就喝桌上的吧。」','her');t.sat+=2}
   else{say(c.name,`「那……${M(id).n}！」`,'her');addItem(t,c,id)}
 }
 function doIkki(t,c){
-  S.drunk+=16;S.hp-=3;t.sat+=(c.prefs.joke>0||c.prefs.ora>0?10:5)+(S.style==='ora'?4:0);
-  say('',`「せーの！」你把整杯一口闷掉，${c.name}拍手叫好。`,'sys');
-  if(R()<.18&&remain(t)>=8000*1.4){say(c.name,'「好喝吗？那再来一瓶！」','her');addItem(t,c,'kyo')}
+  const sk=c.q==='sake';
+  S.drunk+=sk?22:16;S.hp-=3;t.sat+=(c.prefs.joke>0||c.prefs.ora>0?10:5)+(S.style==='ora'?4:0)+(sk?8:0);
+  say('',`${pick(IKKI)} 你把整杯一口闷掉，${c.name}拍手叫好。`,'sys');
+  if(sk)say(c.name,'「不错嘛！我陪你一杯。」她喝得比你还快。','her');
+  if(R()<.2&&remain(t)>=8000*1.4){say(c.name,'「好喝吗？那再来一瓶！」','her');addItem(t,c,'kyo')}
 }
 function tryAuto(t,id){const c=C(t),m=M(id);if(remain(t)<m.p*(1+TAX))return false;say(c.name,`「${m.n}！」`,'her');addItem(t,c,id);return true}
+
+/* ---------- autopilot ---------- */
+function rec(){
+  const n=S.night,t=cur();
+  if(!t){if(!n.wl&&active().some(c=>c.fav>=35&&c.left>=12000&&!n.visited.includes(c.id)))return['wline'];return S.drunk>=50?['toilet']:['whelp']}
+  const c=C(t);
+  if(S.drunk>=80)return['toilet'];
+  if(t.type==='first'){const k=[t.lucky,c.hk,c.jt,'listen','joke'].filter(Boolean).find(k=>!t.used[k]);return['talk',k||'listen']}
+  const liked=P.filter(k=>((k in c.known&&c.known[k]>0)||t.lucky===k)&&(t.used[k]||0)<2&&k!=='iro');
+  const rem=remain(t),dr=t.sat>=58?MENU.filter(m=>!m.tw&&m.p*(1+TAX)<=rem*.55).pop():null;
+  if(t.sat<58&&liked.length)return['talk',liked[0]];
+  if(dr&&t.items.length<4)return['order',dr.id];
+  if(liked.length)return['talk',liked[0]];
+  const unk=P.filter(k=>!(k in c.known)&&k!=='iro');
+  if(unk.length)return['talk',unk[0]];
+  return['oma'];
+}
+function autoSel(){
+  const n=S.night,a=n.tables.filter(t=>!t.done);
+  const lonely=a.filter(t=>t.type!=='first'&&t.away>=2).sort((x,y)=>y.away-x.away)[0];
+  const f=a.find(t=>t.type==='first'&&Object.keys(t.used).length<2);
+  const t=lonely||f||cur()||a.find(t=>t.type!=='first')||a[0];if(t)n.sel=t.id;
+}
+function ff(all){
+  let g=0;S.night.hl=0;
+  while(S.phase==='night'&&!qOpen&&(all||!S.night.hl)&&g++<40){autoSel();const[a,v]=rec();nightAct(a,v)}
+}
 function nightAct(a,v){
   const n=S.night;
+  if(a==='ff'||a==='ffa')return ff(a==='ffa');
   if(a==='sel'){n.sel=+v;UI='main';return}
   if(a==='ui'){UI=v;return}
-  if(a==='toilet'){S.drunk=Math.max(0,S.drunk-18);S.hp-=1;say('','你躲进员工厕所，灌了两杯水，用冷水拍了拍脸。（醉意 −18）','sys');return endTurn(null)}
+  if(a==='toilet'){S.drunk=Math.max(0,S.drunk-18);S.hp-=1;say('',pick(['你躲进员工厕所，灌了两杯水，用冷水拍了拍脸。','你在厕所隔间里对着镜子说了三遍「我是No.1」。','你在后台吃了半包解酒糖，味道像打火机。']),'sys');return endTurn(null)}
   if(a==='wline'){n.wl=1;const cs=active().filter(c=>!n.visited.includes(c.id)&&!n.arr.some(x=>x.cid===c.id)&&c.fav>=35&&c.left>=12000);let got=[];
-    for(const c of cs)if(R()<.12+c.fav/600){n.arr.push({cid:c.id,turn:n.turn+2,type:c.status==='shimei'?'shimei':'again'});got.push(c.name)}
-    say('',`你在待机席给${cs.length}个姫发了「今から来れる？」……${got.length?got.join('、')+'回复：「30分钟后到！」':'大家都已读未回。'}`,'sys');return endTurn(null)}
-  if(a==='whelp'){S.drunk+=8;S.mind-=1;if(R()<.25){S.talk=Math.min(10,S.talk+.1);say('','你在玲央前辈的卓当ヘルプ，偷学到了接话的节奏。（话术 +0.1）','sys')}else say('','你在前辈的卓倒酒、换冰、看人脸色。','sys');return endTurn(null)}
+    for(const c of cs)if(R()<.15+c.fav/500){n.arr.push({cid:c.id,turn:n.turn+1,type:c.status==='shimei'?'shimei':'again'});got.push(c.name)}
+    say('',`你在待机席给${cs.length}个姫发了「今から来れる？」……${got.length?got.join('、')+'回复：「马上到！」':'大家都已读未回。'}`,'sys');return endTurn(null)}
+  if(a==='whelp'){S.drunk+=8;S.mind-=1;if(R()<.25){S.talk=Math.min(10,S.talk+.1);say('','你在玲央前辈的卓当ヘルプ，偷学到了接话的节奏。（话术 +0.1）','sys')}else say('',pick(['你在前辈的卓倒酒、换冰、看人脸色。','前辈的姫问你「你是谁的ヘルプ？」，你报了三个名字都不对。','你给前辈的姫点烟，打火机打了七下才着。']),'sys');return endTurn(null)}
   const t=cur();if(!t)return;
   const c=C(t);t.seen=1;
   if(a==='talk')doTalk(t,c,v);
@@ -537,16 +630,21 @@ function nightAct(a,v){
 }
 function tick(ct){
   const n=S.night;
-  for(const t of n.tables){if(t.done)continue;
-    if(t!==ct&&t.type!=='first'){t.sat=cl(t.sat-3,0,100);t.away++;if(t.away===3){t.sat-=6;say('',`${C(t).name}在那桌频频看向你这边。（ヘルプ快撑不住了）`,'sys')}}
-    if(t===ct)t.away=0;t.sat=cl(t.sat,0,100);
+  for(const t of n.tables){if(t.done)continue;const c=C(t);
+    if(t!==ct&&t.type!=='first'){
+      if(c.q==='shachiku'&&R()<.4){if(!t.doze){t.doze=1;say('',`${c.name}趴在桌上睡着了。（社畜电量耗尽，满足度不会掉）`,'sys')}}
+      else{t.sat=cl(t.sat-(c.q==='jirai'?5:3),0,100);t.away++;if(t.away===2&&c.q==='jirai')say(c.name,'「……你在那边笑得挺开心嘛。」（她的眼神失去了高光）','her');if(t.away===3){t.sat-=6;say('',`${c.name}在那桌频频看向你这边。（ヘルプ快撑不住了）`,'sys')}}
+    }
+    if(t===ct){t.away=0;if(c.q==='fuga'&&t.sat>=85&&!t.items.includes('tower')&&remain(t)>=1.4e6&&R()<.3){say(c.name,'「塔？搭就是了。格局打开。」','her');addItem(t,c,'tower')}}
+    t.sat=cl(t.sat,0,100);
     t.left--;if(t.left<=0)finish(t);
   }
-  n.turn++;S.hp-=1.5;
+  n.turn++;S.hp-=2.5;
+  if(n.turn<TURNS&&R()<.35)say('','【店内】'+pick(SHOP),'sys');
 }
 function endTurn(ct){
   const n=S.night;tick(ct);S.peak=Math.max(S.peak,S.drunk);
-  if(S.drunk>=100&&n.turn<TURNS){tick(null);S.hp-=15;S.mind-=5;S.drunk=72;n.tables.forEach(t=>{if(!t.done)t.sat-=10});say('','……你断片了。醒来时躺在员工厕所的地板上，已经过去了半小时。','sys');modal('断片','喝太多了。你在厕所躺了半小时，卓上的姫们由ヘルプ照看。',[{t:'洗把脸回去'}])}
+  if(S.drunk>=100&&n.turn<TURNS){tick(null);S.hp-=15;S.mind-=5;S.drunk=72;n.tables.forEach(t=>{if(!t.done)t.sat-=10});say('','……你断片了。醒来时躺在员工厕所的地板上，额头上被人用口红写了「新人」。','sys');modal('断片','喝太多了。你在厕所躺了一回合，卓上的姫们由ヘルプ照看。<br>醒来时，额头上被人用口红写了「新人」两个字。',[{t:'洗把脸回去'}])}
   if(S.hp<=0)return hospital();
   if(n.turn>=TURNS)return closeNight(false);
   arrive();nightEvent();
@@ -555,63 +653,70 @@ function endTurn(ct){
 function hospital(){
   const n=S.night;n.tables.forEach(t=>{if(!t.done){t.sat-=20;finish(t)}});
   S.hosp=true;S.cash-=30000;S.mind-=15;
-  modal('急性酒精中毒','你在卓边倒下了。救护车的灯把歌舞伎町一番街染成红色。<br>医药费 ¥30,000，需要休养两天。',[{t:'……'}]);
+  modal('急性酒精中毒','你在卓边倒下了。救护车的灯把歌舞伎町一番街染成红色。<br>医药费 ¥30,000，需要休养。前辈们在群里发了你被抬走的照片，配文「新人の伝説」。',[{t:'……'}]);
   log('急性酒精中毒，被救护车送走。');
   closeNight(true);
 }
 function nightEvent(){
-  const n=S.night;if(n.ev>=2)return;
-  const sh=n.tables.filter(t=>!t.done&&t.type!=='first');
-  if(sh.length>=2&&!n.kab&&R()<.2){
+  const n=S.night;if(n.ev>=3)return;
+  const sh=n.tables.filter(t=>!t.done&&t.type!=='first'),t0=cur(),c0=t0&&C(t0);
+  if(sh.length>=2&&!n.kab&&R()<.35){
     const[a,b]=sh,ca=C(a),cb=C(b);n.kab=1;n.ev++;
-    return modal('被り（かぶり）',`${esc(ca.name)}和${esc(cb.name)}同时在店里，彼此都知道对方也是你的姫。<br>${esc(ca.name)}瞥了一眼另一桌，故意大声说：「喂，开一瓶好的！」`,[
-      {t:'煽动气氛，享受競り',f:()=>{tryAuto(a,'dom')||tryAuto(a,'veuve')||tryAuto(a,'moet');if(R()<.6)tryAuto(b,'veuve')||tryAuto(b,'moet');a.sat-=4;b.sat-=4;ca.dep+=4;cb.dep+=4;S.risk+=3;S.mind+=3}},
-      {t:'两边来回跑，低调安抚',f:()=>{a.sat+=4;b.sat+=4;S.mind-=1;say('','你两边来回跑，好不容易稳住了气氛。','sys')}}]);
+    const jr=ca.q==='jirai'||cb.q==='jirai';
+    return modal('被り（かぶり）',`${esc(ca.name)}和${esc(cb.name)}同时在店里，彼此都知道对方也是你的姫。<br>${esc(ca.name)}瞥了一眼另一桌，故意大声说：「喂，开一瓶好的！」${jr?'<br>地雷系的那位已经开始用指甲敲桌子了。':''}`,[
+      {t:'煽动气氛，享受競り',f:()=>{tryAuto(a,'dom')||tryAuto(a,'veuve')||tryAuto(a,'moet');if(R()<.65)tryAuto(b,'veuve')||tryAuto(b,'moet');a.sat-=4;b.sat-=4;ca.dep+=4;cb.dep+=4;S.risk+=3;S.mind+=3;if(jr)say('','两边的气压低到可以腌咸菜。','sys')}},
+      {t:'两边来回跑，低调安抚',f:()=>{a.sat+=4;b.sat+=4;S.mind-=1;say('','你两边来回跑，跑出了马拉松的配速，总算稳住了气氛。','sys')}}]);
   }
-  if(R()>.13)return;n.ev++;const r=R();
-  if(r<.35){const h=pick(S.hosts.slice(0,5));modal('前辈的一气',`${h.n}前辈把你拉到他的卓：「新人！姫想看你一气！」`,[{t:'喝！',f:()=>{S.drunk+=18;S.hp-=4;S.mind+=2;say('',`你一口闷了一整杯，${h.n}前辈的姫笑着鼓掌。`,'sys')}},{t:'「今天身体不太行……」',f:()=>{S.mind-=4;say('',`${h.n}前辈「哦」了一声，之后没再理你。`,'sys')}}])}
-  else if(r<.6){const cs=active().filter(c=>P.some(k=>c.prefs[k]>0&&!(k in c.known)));if(cs.length){const c=pick(cs),k=P.find(k=>c.prefs[k]>0&&!(k in c.known));c.known[k]=1;modal('代表的提点',`代表 煌路过时低声说：「${esc(c.name)}啊，其实很吃“${PN[k]}”那一套。记进顾客笔记里。」`,[{t:'记下了'}])}}
-  else if(r<.8&&S.risk>=40)modal('内勤的警告','内勤把你叫到后台：「有姫的家人打电话到店里来了。现在风营法管得很严，色恋营业搞过头，整个店都会被处分。」',[{t:'……明白了',f:()=>{S.mind-=4;S.risk-=5}}]);
-  else{const t=cur();if(t&&t.type!=='first'&&n.turn<=8){const c=C(t);modal('姫的朋友',`${esc(c.name)}：「我把朋友叫来了，她也想看看你们店～」`,[{t:'热烈欢迎',f:()=>{const f=genC(),ft={id:n.tid++,type:'first',tmp:f,sat:50,score:15,seen:0,left:2,items:[],away:0,used:{}};n.tables.push(ft);n.fc++;c.fav+=3;say('',`${c.name}的朋友${f.name}（${f.job}）入座初回。朋友带来的，起点不错。`,'sys')}}])}}
+  if(c0&&t0.type!=='first'&&c0.q==='sake'&&!t0.duel&&R()<.45){t0.duel=1;n.ev++;
+    return modal('拼酒',`${esc(c0.name)}把两个满杯推到你面前：「来拼酒。输的人——开香槟。」`,[
+      {t:'接受挑战',f:()=>{if(S.drunk+R()*45<70){say('',`你先放下了空杯。${c0.name}愣了一下，大笑：「行，你赢了！」`,'sys');t0.sat+=15;tryAuto(t0,'moet')||tryAuto(t0,'kyo')}else{S.drunk+=30;t0.sat+=8;say('',`你喝到第三杯时看见了两个${c0.name}。她们都在笑。`,'sys')}}},
+      {t:'「我、我还在发育期」',f:()=>{t0.sat-=5;say(c0.name,'「切，没劲。」','her')}}]);
+  }
+  if(R()>.2)return;n.ev++;const r=R();
+  if(r<.25){const h=pick(S.hosts.slice(0,5));modal('前辈的一气',`${h.n}前辈把你拉到他的卓：「新人！姫想看你一气！」<br>DJ已经切到了一气专用BGM。`,[{t:'喝！',f:()=>{S.drunk+=18;S.hp-=4;S.mind+=2;say('',`${pick(IKKI)} ${h.n}前辈的姫笑着鼓掌，塞给你一张名片。`,'sys')}},{t:'「今天身体不太行……」',f:()=>{S.mind-=4;say('',`${h.n}前辈「哦」了一声，之后没再理你。`,'sys')}}])}
+  else if(r<.45){const cs=active().filter(c=>P.some(k=>c.prefs[k]>0&&!(k in c.known)));if(cs.length){const c=pick(cs),k=P.find(k=>c.prefs[k]>0&&!(k in c.known));c.known[k]=1;modal('代表的提点',`代表路过时低声说：「${esc(c.name)}啊，其实很吃“${PN[k]}”那一套。记进顾客笔记里。」<br>然后他顺手把你的领口整理了一下：「还有，你的发胶塌了。」`,[{t:'记下了'}])}}
+  else if(r<.6&&S.risk>=40)modal('内勤的警告','内勤把你叫到后台：「有姫的家人打电话到店里来了。现在风营法管得很严，色恋营业搞过头，整个店都会被处分。」',[{t:'……明白了',f:()=>{S.mind-=4;S.risk-=5}}]);
+  else if(r<.75&&c0&&t0.type!=='first')modal('门口的男人',`一个男人冲进店里，指着${esc(c0.name)}：「你果然在这！」<br>全店安静了。`,[{t:'挡在她前面',f:()=>{if(R()<.6){t0.sat+=12;say('',`原来是她哥哥，来送她忘带的钥匙。尴尬之后，哥哥留下来喝了一杯，还夸你「有担当」。`,'sys');tryAuto(t0,'kyo')}else{t0.sat+=6;S.hp-=5;say('','他是隔壁拉面店的老板，来收她上个月欠的拉面钱（¥980）。你替她付了。','sys');S.cash-=980}}},{t:'交给内勤',f:()=>{t0.sat-=6;say('','内勤三秒内把人请了出去。她低头说「对不起」，你说没关系。','sys')}}]);
+  else if(c0&&t0.type!=='first'&&n.turn<TURNS-1)modal('姫的朋友',`${esc(c0.name)}：「我把朋友叫来了，她也想看看你们店～」`,[{t:'热烈欢迎',f:()=>{const f=genC(),ft={id:n.tid++,type:'first',tmp:f,sat:50,score:15,seen:0,left:2,items:[],away:0,used:{},lucky:''};n.tables.push(ft);n.fc++;c0.fav+=3;say('',`${c0.name}的朋友${f.name}（${f.job}）入座初回。朋友带来的，起点不错。`,'sys')}}]);
 }
 function closeNight(h){
   const n=S.night;n.tables.forEach(t=>{if(!t.done)finish(t)});
   let top=0,topN='';
-  S.hosts.forEach(x=>{const v=Math.round(x.r/26*(.25+R()*1.7)*(isBday()?.6:1)/1000)*1000;x.s+=v;if(v>top){top=v;topN=x.n}});
+  S.hosts.forEach(x=>{const v=Math.round(x.r/NIGHTS*(.2+R()*1.6)*(isBday()?.5:1)/1000)*1000;x.s+=v;if(v>top){top=v;topN=x.n}});
   n.top=top;n.topN=topN;n.song=!h&&n.sales>top;
   S.phase='close';UI='main';
   if(!h){
-    say('','1:00 闭店前的ラストソング——今晚売上第一的男公关，可以唱最后一首歌。','sys');
-    if(n.song){S.mind+=12;S.songs++;const best=n.res.filter(r=>r.s).sort((a,b)=>b.s-a.s)[0];say('',`「今晚的ラスソン是……${S.name}！」你握着麦克风唱完了最后一首歌${best?`，${best.n}在台下一直看着你`:''}。`,'sys');log('拿到了ラスソン。')}
-    else say('',`ラスソン是${topN}（今晚 ${yen(top)}）。你在角落鼓掌。`,'sys');
+    say('','1:00 ラストソング——今晚売上第一的男公关，可以唱最后一首歌。','sys');
+    if(n.song){S.mind+=12;S.songs++;say('',`「今晚的ラスソン是……${S.name}！」${pick(SONG)}`,'sys');log('拿到了ラスソン。')}
+    else say('',`ラスソン是${topN}（今晚 ${yen(top)}）。${pick(['你在角落鼓掌。','他唱得很难听，但没人敢说。','你在心里默默跟着唱，并发誓下次是你。'])}`,'sys');
   }
   log(`营业结束：売上 ${yen(n.sales)}，指名 ${n.sc} 组，初回送り ${n.fw}/${n.fc}。`);
 }
 function closeAct(a,v){
-  if(a==='after'){const c=byId(+v);c.fav+=6;c.dep+=3;c.contact=S.day;S.hp-=12;S.mind+=3;S.drunk+=8;S.peak=Math.max(S.peak,S.drunk);log(`和${c.name}アフター：拉面，然后卡拉OK到天亮。`)}
+  if(a==='after'){const c=byId(+v);c.fav+=6;c.dep+=3;c.contact=S.day;S.hp-=12;S.mind+=3;S.drunk+=8;S.peak=Math.max(S.peak,S.drunk);log(`和${c.name}アフター：${pick(['拉面，然后卡拉OK到天亮。','去了24小时营业的烤肉店，她吃了三盘牛舌。','在便利店门口吃关东煮，聊到第一班电车。','她拉你去抓娃娃，花了¥6,000抓到一只企鹅。'])}`)}
   else if(a==='home')S.hp+=5;
   nextDay();
 }
 function nextDay(){
-  S.liver+=Math.max(0,S.peak-50)/14;S.maxhp=Math.round(cl(100-S.liver,40,100));
+  S.liver+=Math.max(0,S.peak-50)/10;S.maxhp=Math.round(cl(100-S.liver,40,100));
   S.drunk=0;S.peak=0;
-  let k=1;if(S.hosp){k=3;S.hosp=false;S.hp=Math.round(S.maxhp*.7)}else S.hp=Math.min(S.maxhp,S.hp+15);
+  let k=1;if(S.hosp){k=2;S.hosp=false;S.hp=Math.round(S.maxhp*.7)}else S.hp=Math.min(S.maxhp,S.hp+20);
   for(let i=0;i<k;i++){
-    S.day++;S.cash-=2000;
-    if(i>0)S.hosts.forEach(h=>h.s+=Math.round(h.r/26*(.25+R()*1.7)/1000)*1000);
+    S.day++;S.cash-=5000;
+    if(i>0)S.hosts.forEach(h=>h.s+=Math.round(h.r/NIGHTS*(.2+R()*1.6)/1000)*1000);
     for(const c of active()){
-      if(S.day-c.contact>=3)c.fav-=2;
-      c.dep=Math.max(0,c.dep-.7);c.fav=cl(c.fav,0,100);
+      if(S.day-c.contact>=2)c.fav-=2;
+      c.dep=Math.max(0,c.dep-1);c.fav=cl(c.fav,0,100);
       if(c.fav<12&&R()<.35){c.status='lost';S.mind-=4;log(`${c.name}把你的LINE拉黑了。`)}
     }
-    S.risk=Math.max(0,S.risk-1.5);
-    if(S.day>dim())return monthEnd();
+    S.risk=Math.max(0,S.risk-2);
+    if(S.day>NIGHTS)return monthEnd();
   }
   startDay();
 }
 function monthEnd(){
-  S.day=dim();S.phase='month';S.night=null;
-  const sub=S.sales,rate=sub<5e5?.4:sub<1e6?.5:sub<3e6?.55:.6,back=sub*rate,gua=S.ym.k<=3?5000*S.worked:0,base=Math.max(back,gua),dorm=40000,dpen=Math.max(0,2-S.douhan)*10000;
+  S.day=NIGHTS;S.phase='month';S.night=null;
+  const sub=S.sales,rate=sub<5e5?.4:sub<1e6?.5:sub<3e6?.55:.6,back=sub*rate,gua=S.ym.k<=3?10000*S.worked:0,base=Math.max(back,gua),dorm=40000,dpen=Math.max(0,2-S.douhan)*10000;
   const pay=base-dorm-S.fines-dpen;
   S.pay={sub,rate,back,gua,base,dorm,fines:S.fines,dpen,pay,rank:myRank(),worked:S.worked,douhan:S.douhan,songs:S.songs};
   S.cash+=pay;S.history.push({ym:`${S.ym.y}年${S.ym.m}月`,sub,rank:S.pay.rank,pay});
@@ -621,7 +726,7 @@ function nextMonth(){
   S.ym.m++;if(S.ym.m>12){S.ym.m=1;S.ym.y++}S.ym.k++;
   S.day=1;S.sales=0;S.worked=0;S.douhan=0;S.fines=0;S.off=0;S.songs=0;
   S.hosts.forEach(h=>{h.s=0;h.r*=(.85+R()*.3)});
-  S.cust.forEach(c=>{c.left=c.wallet*(c.flag==='fallen'?1.8:1);c.mspent=0;c.bday=R()<.1?ri(2,28):0});
+  S.cust.forEach(c=>{c.left=c.wallet*(c.flag==='fallen'?1.8:1);c.mspent=0;c.bday=R()<.1?ri(2,NIGHTS):0});
   startDay();
 }
 function endGame(kind){S.phase='end';S.endKind=kind;save();render()}
@@ -629,7 +734,7 @@ function endGame(kind){S.phase='end';S.endKind=kind;save();render()}
 /* ---------- render ---------- */
 const bar=(l,v,m,c)=>`<div class="st"><span>${l}<b>${Math.round(v)}/${Math.round(m)}</b></span><div class="bar ${c||''}"><i style="width:${cl(v/m*100,0,100)}%"></i></div></div>`;
 function clock(){
-  if(S.phase==='night'){const m=20*60+S.night.turn*30;return`${Math.floor(m/60)%24}:${String(m%60).padStart(2,'0')}`}
+  if(S.phase==='night'){const m=20*60+S.night.turn*50;return`${Math.floor(m/60)%24}:${String(m%60).padStart(2,'0')}`}
   return{day:'14:00',close:'1:00',month:'締め日',end:''}[S.phase]||'';
 }
 function render(){
@@ -638,65 +743,70 @@ function render(){
   S.cust.forEach(c=>{c.fav=cl(c.fav,0,100);c.dep=cl(c.dep,0,100)});
   if(S.phase!=='end'&&S.phase!=='month'&&!qOpen){if(S.mind<=0)return endGame('tobi');if(S.risk>=100)return endGame('police')}
   $('#title').hidden=true;['#top','#hud','#game'].forEach(s=>$(s).hidden=false);
-  const wd='日一二三四五六'[new Date(S.ym.y,S.ym.m-1,Math.min(S.day,dim())).getDay()];
-  $('#date').textContent=`${S.ym.y}年${S.ym.m}月${Math.min(S.day,dim())}日 周${wd} · ${clock()}`;
+  const d0=calD(),wd='日一二三四五六'[new Date(S.ym.y,S.ym.m-1,d0).getDay()];
+  $('#date').textContent=`${S.ym.m}月${d0}日 周${wd} · 第${S.day}/${NIGHTS}夜 · ${clock()}`;
   $('#ev').textContent=S.phase==='day'||S.phase==='night'?eventName():'';
   $('#hud').innerHTML=bar('体力',S.hp,S.maxhp)+bar('醉意',S.drunk,100,'r')+bar('精神',S.mind,100,'m')+(S.risk>0?bar('风营法风险',S.risk,100,'x'):'')+
     `<div class="st n"><span>现金</span><b class="${S.cash<0?'neg':''}">${yen(S.cash)}</b></div><div class="st n"><span>本月売上（小計）</span><b>${yen(S.sales)}</b></div><div class="st n"><span>店内排名</span><b>No.${myRank()} <small class="mute">/ ${S.hosts.length+1}</small></b></div><div class="st n"><span>话术 / 外见</span><b>${S.talk.toFixed(1)} / ${S.looks.toFixed(1)}</b></div>`;
   const t=S.phase==='night'?cur():null,c=t&&C(t);
-  scene($('#scene'),S.phase==='day'?{p:'g',mode:'day'}:{p:'g',mode:'club',girl:c,items:t?t.items:null,hair:STY[S.style].hair,empty:S.phase==='end',dim:S.phase!=='night'});
-  $('#tag').textContent=S.phase==='day'?'下午 · 寮':S.phase==='night'?(c?`${t.type==='first'?'初回':'指名'}卓 · ${c.name}`:'待机席'):S.phase==='close'?'闭店后':S.phase==='month'?'締め日':'';
+  scene($('#scene'),S.phase==='day'?{p:'g',mode:'day'}:{p:'g',mode:'club',girl:c,items:t?t.items:null,hair:STY[S.style].hair,mush:S.mush,empty:S.phase==='end',dim:S.phase!=='night'});
+  $('#tag').textContent=S.phase==='day'?'下午 · 寮':S.phase==='night'?(c?`${t.type==='first'?'初回':'指名'}卓 · ${c.name}${c.q?' · '+QK[c.q].n:''}`:'待机席'):S.phase==='close'?'闭店后':S.phase==='month'?'締め日':'';
   ({day:renderDay,night:renderNight,close:renderClose,month:renderMonth,end:renderEnd})[S.phase]();
   const d=$('#dlg');d.hidden=!S.dlg.length||S.phase==='month'||S.phase==='end';
-  d.innerHTML=S.dlg.slice(-8).map(x=>`<p class="dl ${x.c||''}">${x.w?`<b>${esc(x.w)}</b>`:''}${esc(x.x)}</p>`).join('');d.scrollTop=d.scrollHeight;
+  d.innerHTML=S.dlg.slice(-10).map(x=>`<p class="dl ${x.c||''}">${x.w?`<b>${esc(x.w)}</b>`:''}${esc(x.x)}</p>`).join('');d.scrollTop=d.scrollHeight;
   renderPane();save();
 }
 const btn=(a,v,t,s,cls,dis)=>`<button class="b ${cls||''}" data-a="${a}" data-v="${v??''}" ${dis?'disabled':''}><span>${t}</span>${s?`<small>${s}</small>`:''}</button>`;
 function renderDay(){
   $('#tables').innerHTML='';
   const dc=S.douhanCid&&byId(S.douhanCid);
-  $('#info').innerHTML=`<div class="obs">剩余行动 <b>${S.ap}/2</b>${S.hair?' · 发型已定':''}${dc?` · 今晚同伴：<em>${esc(dc.name)}</em>`:''} · 本月同伴 ${S.douhan}/2 · 公休剩 ${4-S.off} 天</div>`;
+  $('#info').innerHTML=`<div class="obs">剩余行动 <b>${S.ap}/2</b>${S.hair?(S.mush?' · 蘑菇头':' · 发型已定'):''}${dc?` · 今晚同伴：<em>${esc(dc.name)}</em>`:''} · 本月同伴 ${S.douhan}/2 · 公休剩 ${2-S.off} 次</div>`;
   const no=S.ap<=0;
-  $('#acts').innerHTML=btn('line','','LINE营业','给姫发消息，提高来店意愿','',no)+btn('douhan','','约同伴','带姫吃饭后一起进店','',no)+btn('sleep','','睡觉补眠','体力 +35','',no)+btn('hair','','美容院定发型','¥3,500 · 今晚初回更容易赢','',no)+btn('gym','','健身房','外见↑（越练越慢）· 体力 −8','',no)+btn('study','','看营业视频','话术↑（越学越慢）','',no)+btn('off','',`今天公休`,`不出勤，恢复体力和精神（剩 ${4-S.off} 天）`,'',S.off>=4)+btn('go','','出勤 →',S.hp<30?'体力很低，小心喝倒':'20:00 开店','pri');
+  $('#acts').innerHTML=btn('auto','','▸▸ 一键安排并出勤','自动发LINE、约同伴/补觉，然后开店','pri full')+
+    btn('ld','','LINE：日常群发','安全，好感+','',no)+btn('li','','LINE：色恋连发','来店率↑ 依存↑，有人会翻白眼','hot',no)+btn('lv','','LINE：精准邀约','只发给好感40+的姫','',no)+
+    btn('douhan','','约同伴','她一定来，预算更宽','',no)+btn('sleep','','睡觉补眠','体力 +35','',no)+btn('hair','','美容院定发型','¥3,500 · 初回更容易赢','',no)+btn('train','','自我提升','话术、外见↑ · 体力 −6','',no)+
+    btn('off','','今天公休',`跳过今晚，回体力和精神（剩 ${2-S.off} 次）`,'',S.off>=2)+btn('go','','出勤 →',S.hp<30?'体力很低，小心喝倒':'20:00 开店',no?'pri':'');
 }
 function renderNight(){
   const n=S.night,t=cur(),c=t&&C(t);
   const act=n.tables.filter(x=>!x.done);
-  $('#tables').innerHTML=act.map(x=>{const xc=C(x),lb={first:'初回',shimei:'本指名',again:'再来·指名',douhan:'同伴'}[x.type];return`<button class="tb ${x.id===n.sel?'on':''}" data-a="sel" data-v="${x.id}"><b>${esc(xc.name)}</b><span>${lb} · 还剩 ${x.left} 回合</span><span class="mt"><i style="width:${x.sat}%"></i></span>${x.type!=='first'?`<span class="f">${yen(sub(x))}</span>`:`<span>${x.seen?'已坐台':'等你过去'}</span>`}</button>`}).join('')||'';
+  $('#tables').innerHTML=act.map(x=>{const xc=C(x),lb={first:'初回',shimei:'本指名',again:'再来·指名',douhan:'同伴'}[x.type];return`<button class="tb ${x.id===n.sel?'on':''}" data-a="sel" data-v="${x.id}"><b>${esc(xc.name)}${xc.q?` <span class="qk">${QK[xc.q].n}</span>`:''}</b><span>${lb} · 剩 ${x.left} 回合${x.away>=2?' · 等急了':''}</span><span class="mt"><i style="width:${x.sat}%"></i></span>${x.type!=='first'?`<span class="f">${yen(sub(x))}</span>`:`<span>${x.seen?'已坐台':'等你过去'}</span>`}</button>`}).join('');
   let info='';
-  if(t&&t.type==='first')info=`<div class="obs"><b>${esc(c.name)}</b> ${c.age}岁 · ${esc(c.job)} · 初回<br>观察：<em>${esc(c.hint)}</em></div>`;
+  const qt=c&&c.q?`<br><span class="qk">${QK[c.q].n}</span> ${QK[c.q].t}`:'';
+  const lk=t&&t.lucky?`<br>今天的幸运话题：<em>${PN[t.lucky]}</em>`:'';
+  if(t&&t.type==='first')info=`<div class="obs"><b>${esc(c.name)}</b> ${c.age}岁 · ${esc(c.job)} · 初回<br>观察：<em>${esc(c.hint)}</em>${qt}${lk}</div>`;
   else if(t){const r=remain(t)/t.budget,feel=r>.6?'看起来还很宽裕':r>.3?'还可以':r>.1?'快到极限了':'已经到底了';
-    info=`<div class="bill"><div class="bh"><b>伝票 · ${esc(c.name)}</b><span>好感 ${Math.round(c.fav)} · 依存 ${Math.round(c.dep)} · 满足 ${Math.round(t.sat)}</span></div><div class="bl"><span>セット+指名料 ${yen(BASE)}</span>${t.items.map(id=>`<span>${M(id).n} ${yen(M(id).p)}</span>`).join('')}</div><div>小計 <b>${yen(sub(t))}</b> · 含TAX 40% <b>${yen(sub(t)*(1+TAX))}</b> · 她今晚的余裕：${feel}</div></div>`}
-  else info=`<div class="obs">待机席。${n.tables.some(x=>!x.done)?'':'现在没有你的卓。'}回合 ${n.turn+1}/${TURNS}</div>`;
+    info=`<div class="bill"><div class="bh"><b>伝票 · ${esc(c.name)}</b><span>好感 ${Math.round(c.fav)} · 依存 ${Math.round(c.dep)} · 满足 ${Math.round(t.sat)}</span></div><div class="bl"><span>セット+指名料 ${yen(BASE)}</span>${t.items.map(id=>`<span>${M(id).n} ${yen(M(id).p)}</span>`).join('')}</div><div>小計 <b>${yen(sub(t))}</b> · 含TAX ${yen(sub(t)*(1+TAX))} · 余裕：${feel}</div>${qt.replace('<br>','<div class="cn">')}${qt?'</div>':''}${lk}</div>`}
+  else info=`<div class="obs">待机席。${act.length?'':'现在没有你的卓。'}</div>`;
   $('#info').innerHTML=info;
-  let h='';
-  const tp=k=>{const kv=c&&c.known[k];const mk=kv===undefined?'':kv>0?' ♥':kv<0?' ✕':' ·';return btn('talk',k,PN[k]+mk,{listen:'听她说',joke:'讲笑话',praise:'夸她',ora:'强势一点',smart:'聊书影旅行',iro:'说甜言蜜语'}[k],k==='iro'?'hot':'')};
-  if(!t){h=btn('wline','','发LINE叫客','「今から来れる？」','',n.wl)+btn('whelp','','去前辈卓当ヘルプ','醉意 +8，可能偷学话术')+btn('toilet','','去厕所醒酒','醉意 −18')}
-  else if(t.type==='first'){h=P.map(tp).join('')+btn('toilet','','去厕所醒酒','醉意 −18')}
-  else if(UI==='talk'){h=P.map(tp).join('')+btn('ui','main','← 返回','')}
-  else if(UI==='menu'){h=MENU.map(m=>btn('order',m.id,m.n,`<span class="p">${yen(m.p)}</span> · 含税 ${yen(m.p*(1+TAX))}${m.call?' · call':''}`,m.tw?'hot':'')).join('')+btn('ui','main','← 返回','')}
-  else h=btn('ui','talk','聊天 …','选话题')+btn('ui','menu','推荐点酒 …','香槟以上会喊call')+btn('oma','','让她自己点','不扫兴，但点得少')+btn('ikki','','一気！','醉意 +16，气氛上升')+btn('toilet','','去厕所醒酒','醉意 −18')+btn('stop','','劝她早点回家','今晚就到这里','warn');
-  $('#acts').innerHTML=h+`<p class="fine full">回合 ${Math.min(n.turn+1,TURNS)}/${TURNS} · 你坐一桌时，其他卓由ヘルプ照看，满足度会下降。</p>`;
+  const[ra,rv]=rec(),R1=(a,v)=>a===ra&&(rv===undefined||String(v)===String(rv))?' rec':'';
+  const tp=k=>{const kv=c&&c.known[k];const mk=t&&t.lucky===k?' ★':kv===undefined?'':kv>0?' ♥':kv<0?' ✕':'';return btn('talk',k,PN[k]+mk,PS[k],(k==='iro'?'hot':'')+R1('talk',k))};
+  let h=btn('ff','','▸▸ 快进到下一个名场面','ヘルプ替你按推荐操作','pri wide')+btn('ffa','','托管到闭店','遇到选择题会停下','wide');
+  if(!t)h+=btn('wline','','发LINE叫客','「今から来れる？」',R1('wline'),n.wl)+btn('whelp','','去前辈卓当ヘルプ','醉意 +8，可能偷学话术',R1('whelp'))+btn('toilet','','去厕所醒酒','醉意 −18',R1('toilet'));
+  else if(t.type==='first')h+=P.map(tp).join('')+btn('toilet','','去厕所醒酒','醉意 −18',R1('toilet'));
+  else if(UI==='menu')h+=MENU.map(m=>btn('order',m.id,m.n,`<span class="p">${yen(m.p)}</span> · 含税 ${yen(m.p*(1+TAX))}`,(m.tw?'hot':'')+R1('order',m.id))).join('')+btn('ui','main','← 返回','');
+  else h+=P.map(tp).join('')+btn('ui','menu','推荐点酒 …',ra==='order'?'推荐：'+M(rv).n:'香槟以上会喊call',ra==='order'?'rec':'')+btn('oma','','让她自己点','不扫兴，但点得少',R1('oma'))+btn('ikki','','一気！','醉意 +16，气氛上升')+btn('toilet','','去厕所醒酒','醉意 −18',R1('toilet'))+btn('stop','','劝她早点回家','今晚就到这里','warn');
+  $('#acts').innerHTML=h+`<p class="fine full">回合 ${Math.min(n.turn+1,TURNS)}/${TURNS} · 金框是推荐操作 · ♥喜欢 ✕讨厌 ★今日幸运</p>`;
 }
 function renderClose(){
   const n=S.night,rs=n.res.filter(r=>r.ty!=='first');
   $('#tables').innerHTML='';
   $('#info').innerHTML=`<div class="sum"><h3>本日营业</h3>${rs.length?`<div class="tw"><table><thead><tr><th>姫</th><th>类型</th><th class="r">小計</th><th class="r">含税</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.n)}</td><td>${{shimei:'本指名',again:'再来',douhan:'同伴'}[r.ty]}</td><td class="r">${yen(r.s)}</td><td class="r">${yen(r.tot)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mute">今晚没有指名客。</p>'}<p>初回送り ${n.fw}/${n.fc} · 本日売上（小計）<b class="big" style="font-size:28px;display:block">${yen(n.sales)}</b></p></div>`;
-  if(S.hosp){$('#acts').innerHTML=btn('home','','在医院醒来……','跳过两天');return}
+  if(S.hosp){$('#acts').innerHTML=btn('home','','在医院醒来……','跳过一夜','pri');return}
   const ids=[...new Set(rs.map(r=>r.id))].map(byId).filter(c=>c&&c.fav>=35);
-  $('#acts').innerHTML=ids.map(c=>btn('after',c.id,`和${esc(c.name)}アフター`,'好感 +6 · 体力 −12')).join('')+btn('home','','回寮睡觉','体力 +5','pri');
+  $('#acts').innerHTML=btn('home','','回寮睡觉 →','体力 +5，进入下一天','pri')+ids.map(c=>btn('after',c.id,`和${esc(c.name)}アフター`,'好感 +6 · 体力 −12')).join('');
 }
 function renderMonth(){
-  const p=S.pay,tt=p.rank===1?'伝説の新人——入店就拿下No.1':p.rank<=3?'干部候补。代表开始记住你的名字了':p.sub>=1e6?'小有名气的売れっ子':p.sub>=3e5?'还算像样的新人':'代表：「下个月再这样，就回老家吧。」';
+  const p=S.pay,tt=p.rank===1?'伝説の新人——入店就拿下No.1':p.rank<=3?'干部候补。代表开始记住你的名字了':p.sub>=1e6?'小有名气的売れっ子':p.sub>=3e5?'还算像样的新人':'代表：「下个月再这样，就回老家种地吧。」';
   $('#tables').innerHTML='';
-  $('#info').innerHTML=`<div class="sum"><p class="mute" style="margin:0">${S.ym.y}年${S.ym.m}月 締め</p><div class="big">No.${p.rank} · ${esc(S.name)}</div><p class="ttlz" style="font-family:'Noto Serif SC',serif;font-weight:900;font-size:22px">${tt}</p>
-  <div class="tw"><table><tbody><tr><td>本月売上（小計）</td><td class="r">${yen(p.sub)}</td></tr><tr><td>バック（スライド ${Math.round(p.rate*100)}%）</td><td class="r">${yen(p.back)}</td></tr>${p.gua?`<tr><td>新人保底（日给¥5,000 × 出勤${p.worked}天）</td><td class="r">${yen(p.gua)}</td></tr>`:''}<tr><td>采用（取高者）</td><td class="r">${yen(p.base)}</td></tr><tr><td>寮费</td><td class="r">−${yen(p.dorm)}</td></tr>${p.fines?`<tr><td>罚金</td><td class="r">−${yen(p.fines)}</td></tr>`:''}${p.dpen?`<tr><td>同伴ノルマ未达（${p.douhan}/2）</td><td class="r">−${yen(p.dpen)}</td></tr>`:''}<tr><th>实发工资</th><th class="r ${p.pay<0?'neg':''}">${yen(p.pay)}</th></tr></tbody></table></div>
-  <p class="fine">ラスソン ${p.songs} 次 · 同伴 ${p.douhan} 次 · 出勤 ${p.worked} 天 · 肝脏损伤 ${Math.round(S.liver)}（体力上限 ${S.maxhp}）</p>
-  <h3 style="font-size:18px;margin-top:10px">姫们的这个月</h3>${active().concat(S.cust.filter(c=>c.status==='lost')).filter(c=>c.mspent>0||c.flag).sort((a,b)=>b.mspent-a.mspent).slice(0,8).map(c=>`<p class="lg"><b>${esc(c.name)}</b>${yen(c.mspent)} · ${c.flag==='fallen'?'为了来见你，她换了工作。':c.flag==='protected'?'你劝过她别勉强。她还在来，只是少了些。':c.dep>=80?'几乎每天都在想你。她的生活还好吗？':c.left<1?'这个月的钱全花在了这里。':'还会再来。'}</p>`).join('')||'<p class="mute">这个月没有姫在你身上消费。</p>'}</div>`;
+  $('#info').innerHTML=`<div class="sum"><p class="mute" style="margin:0">${S.ym.y}年${S.ym.m}月 締め</p><div class="big">No.${p.rank} · ${esc(S.name)}</div><p style="font-family:'Noto Serif SC',serif;font-weight:900;font-size:22px;color:var(--gold);margin:6px 0 10px">${tt}</p>
+  <div class="tw"><table><tbody><tr><td>本月売上（小計）</td><td class="r">${yen(p.sub)}</td></tr><tr><td>バック（スライド ${Math.round(p.rate*100)}%）</td><td class="r">${yen(p.back)}</td></tr>${p.gua?`<tr><td>新人保底（¥10,000 × 出勤${p.worked}夜）</td><td class="r">${yen(p.gua)}</td></tr>`:''}<tr><td>采用（取高者）</td><td class="r">${yen(p.base)}</td></tr><tr><td>寮费</td><td class="r">−${yen(p.dorm)}</td></tr>${p.fines?`<tr><td>罚金</td><td class="r">−${yen(p.fines)}</td></tr>`:''}${p.dpen?`<tr><td>同伴ノルマ未达（${p.douhan}/2）</td><td class="r">−${yen(p.dpen)}</td></tr>`:''}<tr><th>实发工资</th><th class="r ${p.pay<0?'neg':''}">${yen(p.pay)}</th></tr></tbody></table></div>
+  <p class="fine">ラスソン ${p.songs} 次 · 同伴 ${p.douhan} 次 · 出勤 ${p.worked} 夜 · 肝脏损伤 ${Math.round(S.liver)}（体力上限 ${S.maxhp}）</p>
+  <h3 style="font-size:18px;margin-top:10px">姫们的这个月</h3>${S.cust.filter(c=>c.mspent>0||c.flag).sort((a,b)=>b.mspent-a.mspent).slice(0,8).map(c=>`<p class="lg"><b>${esc(c.name)}</b>${yen(c.mspent)} · ${c.flag==='fallen'?'为了来见你，她换了工作。':c.flag==='protected'?'你劝过她别勉强。她还在来，只是少了些。':c.dep>=80?'几乎每天都在想你。她的生活还好吗？':c.left<1?'这个月的钱全花在了这里。':c.q==='oshi'?'她把你的照片做成了吧唧，挂在包上。':c.q==='sake'?'她说下个月要把你喝趴下。':'还会再来。'}</p>`).join('')||'<p class="mute">这个月没有姫在你身上消费。</p>'}</div>`;
   $('#acts').innerHTML=btn('next','','进入下个月 →','顾客关系保留，业绩清零','pri')+btn('restart','','重新开始','回到标题');
 }
 function renderEnd(){
-  const k=S.endKind,T={tobi:['飛んだ','某天早上，你没有出现在店里。LINE全部退出，手机关机。歌舞伎町的夜照常继续，你的名字很快从看板上消失了。'],police:['警察指导','有姫的家人向警察报案。店铺依据改正风营法被处以行政处分，代表把你叫进办公室：「你明天不用来了。」']}[k]||['结束',''];
+  const k=S.endKind,T={tobi:['飛んだ','某天早上，你没有出现在店里。LINE全部退出，手机关机。歌舞伎町的夜照常继续，你的名字很快从看板上消失了。<br>据说你回老家种地了。'],police:['警察指导','有姫的家人向警察报案。店铺依据改正风营法被处以行政处分，代表把你叫进办公室：「你明天不用来了。」']}[k]||['结束',''];
   $('#tables').innerHTML='';
   $('#info').innerHTML=`<div class="sum"><div class="big">${T[0]}</div><p>${T[1]}</p><p class="fine">入店 ${S.ym.k} 个月 · 本月売上 ${yen(S.sales)} · 累计姫 ${S.cust.length} 人 · 现金 ${yen(S.cash)}</p>${S.history.length?`<div class="tw"><table><thead><tr><th>月份</th><th class="r">排名</th><th class="r">売上</th><th class="r">实发</th></tr></thead><tbody>${S.history.map(h=>`<tr><td>${h.ym}</td><td class="r">No.${h.rank}</td><td class="r">${yen(h.sub)}</td><td class="r">${yen(h.pay)}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
   $('#acts').innerHTML=btn('restart','','重新开始','回到标题','pri');
@@ -718,7 +828,7 @@ function renderPane(){
 function card(c){
   const st={line:'LINE',shimei:'本指名',lost:'流失'}[c.status],r=c.left/c.wallet,money=c.left<12000?'好像已经花光了':r>.6?'看起来很宽裕':r>.3?'普通':'这个月有点紧';
   const kn=P.filter(k=>k in c.known).map(k=>`<span class="pf ${c.known[k]>0?'y':c.known[k]<0?'n':''}">${c.known[k]>0?'♥ ':''}${PN[k]}</span>`).join('');
-  return`<div class="cc ${c.status}"><div class="ch"><b>${esc(c.name)}</b><span>${c.age}岁 · ${esc(c.job)}</span><em>${st}</em></div><div class="mm"><span>好感</span><div class="bar"><i style="width:${c.fav}%"></i></div><span>依存</span><div class="bar ${c.dep>=70?'x':'r'}"><i style="width:${c.dep}%"></i></div></div><div class="cn">来店 ${c.visits} 次 · 本月 ${yen(c.mspent)} · ${money}${c.bday?` · 生日 ${S.ym.m}/${c.bday}`:''}</div><div class="pfs">${kn||'<span class="pf">还不了解她的喜好</span>'}</div>${c.note?`<div class="cn">${esc(c.note)}</div>`:''}</div>`;
+  return`<div class="cc ${c.status}"><div class="ch"><b>${esc(c.name)}</b><span>${c.age}岁 · ${esc(c.job)}</span>${c.q?`<span class="qk">${QK[c.q].n}</span>`:''}<em>${st}</em></div><div class="mm"><span>好感</span><div class="bar"><i style="width:${c.fav}%"></i></div><span>依存</span><div class="bar ${c.dep>=70?'x':'r'}"><i style="width:${c.dep}%"></i></div></div><div class="cn">来店 ${c.visits} 次 · 本月 ${yen(c.mspent)} · ${money}${c.bday?` · 生日 ${S.ym.m}/${calD(c.bday)}`:''}</div>${c.q?`<div class="cn">${QK[c.q].t}</div>`:''}<div class="pfs">${kn||'<span class="pf">还不了解她的喜好</span>'}</div>${c.note?`<div class="cn">${esc(c.note)}</div>`:''}</div>`;
 }
 function renderTitle(){
   ['#top','#hud','#game'].forEach(s=>$(s).hidden=true);$('#title').hidden=false;
@@ -742,29 +852,27 @@ function doAct(a,v){
   render();
 }
 window.claude?.hot?.snapshot?.(()=>S);
-function start(d){if(d&&d.v===1)S=d;else S={phase:'title'};render()}
+function start(d){if(d&&d.v===2)S=d;else S={phase:'title'};render()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
 <template id="helpT">
+<h3>怎么玩最快</h3>
+<ul>
+<li>白天按「一键安排并出勤」，晚上按「快进到下一个名场面」。ヘルプ会替你走普通回合，遇到香槟call、新姫来店、送り结果和选择题就停下来让你看。</li>
+<li>金框按钮是推荐操作。想自己玩就照着顾客笔记里的 ♥ 选话题。</li>
+</ul>
 <h3>营业规则</h3>
 <ul>
-<li><b>营业时间</b> 20:00–1:00（1部营业），每30分钟一回合，一晚10回合。你一回合只能坐一桌，其他卓由ヘルプ照看，姫的满足度会下降；离开太久她会不高兴。</li>
-<li><b>初回</b> 新客以几千日元的初回价格体验，男公关轮流坐台，你大约有两回合。读懂「观察」里的线索，打动她，她就会选你送她出店（送り指名）并交换LINE。</li>
+<li><b>营业</b> 每月营业 12 夜，最后一夜后締め。每夜 20:00–1:00，共 6 回合。你一回合只能坐一桌，其他卓由ヘルプ照看，姫的满足度会下降。</li>
+<li><b>初回</b> 新客以初回价格体验，男公关轮流坐台，你大约有两回合。读懂「观察」里的线索，打动她，她就会选你送她出店（送り指名）并交换LINE。</li>
 <li><b>本指名</b> 永久指名制：她第二次来店指名你，就一直是你的姫。</li>
+<li><b>姫的人设</b> 地雷系、酒豪、富婆、初回荒らし、吐槽役、占卜控、推し活、社畜，各有各的脾气和玩法，写在顾客笔记里。</li>
 <li><b>料金</b> セット+指名料 ¥8,000，酒水另计，结账时加 TAX・服务费 40%。你的業績按小計（税前）计算。</li>
-<li><b>シャンパンコール</b> 香槟以上的酒会触发全店喊call，你要陪着喝。</li>
-<li><b>ラスソン</b> 当晚売上第一的男公关可以唱最后一首歌。</li>
-<li><b>給料</b> スライド制返点（バック）：小計 50万以下 40%、100万以下 50%、300万以下 55%、以上 60%。入店前三个月保底日给 ¥5,000，取高者。扣寮费 ¥40,000、罚金；同伴ノルマ每月2次，缺1次罚 ¥10,000。</li>
-<li><b>身体</b> 醉意到100会断片；体力归零会被救护车送走。每晚醉得越狠，肝脏越伤，体力上限会慢慢下降。精神归零你会「飛ぶ」——不辞而别。</li>
+<li><b>シャンパンコール</b> 香槟以上的酒会触发全店喊call，你要陪着喝。当晚売上第一可以唱ラスソン。</li>
+<li><b>給料</b> スライド制返点（バック）：小計 50万以下 40%、100万以下 50%、300万以下 55%、以上 60%。入店前三个月保底每夜 ¥10,000，取高者。扣寮费 ¥40,000、罚金；同伴ノルマ每月2次，缺1次罚 ¥10,000。</li>
+<li><b>身体</b> 醉意到100会断片；体力归零会被救护车送走。醉得越狠，肝脏越伤，体力上限会慢慢下降。精神归零你会「飛ぶ」——不辞而别。</li>
 <li><b>法规</b> 2025年6月施行的改正风营法禁止：利用顾客的恋爱感情要求消费、为让顾客付钱而要求其卖春或去风俗店工作、威逼催收。歌舞伎町的大型店已自主废除売掛（赊账）。对依存度高的姫用色恋推酒，风险槽会上涨；满了会被警察处理。</li>
-</ul>
-<h3>小技巧</h3>
-<ul>
-<li>顾客笔记会记下试过的话题：♥ 喜欢，划线表示讨厌。代表偶尔会告诉你姫的喜好。</li>
-<li>点酒前看伝票上的「余裕」。超过她的预算硬推，只会扫兴。</li>
-<li>被り时可以挑起競り，但两边都会不满，依存也会上升。</li>
-<li>同伴的姫一定来、预算更宽；生日和活动日是冲业绩的机会。</li>
 </ul>
 <p class="fine">价格为歌舞伎町常见价位的大致参考。店名、人物、事件均为虚构。</p>
 </template>
